@@ -40,11 +40,6 @@ ln -s ~/dotfiles/hammerspoon/.hammerspoon ~/.hammerspoon
 ```
 
 ```zsh
-# opencode
-ln -s ~/dotfiles/opencode ~/.config/opencode
-```
-
-```zsh
 # sketchybar
 ln -s ~/dotfiles/sketchybar ~/.config/sketchybar
 ```

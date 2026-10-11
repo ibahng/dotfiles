@@ -7,21 +7,19 @@ if [ -f '/Users/ingyubahng/google-cloud-sdk/completion.zsh.inc' ]; then . '/User
 export PATH="\
 $HOME/edirect:\
 $HOME/bin/scripts/utils:\
-$HOME/bin/scripts/reports:\
 $HOME/bin/scripts/biohelix:\
 $HOME/.local/bin:\
 $HOME/.local/share/bob/nvim-bin:\
 $PATH"
 
 # ALIASES ==========================================================================================
-alias oc='opencode'
 alias lg='lazygit'
 alias rankdisk='sudo du -sh ./* | sort -rh'
 alias mydesk='yazi ~/myDesktop'
 alias wall='yazi ~/Pictures/Wallpapers'
 
 # NAVIGATION SHORTCUTS =============================================================================
-for func in career notepad tutor models reports sandbox research vsreports ibahng dotfiles finflux finforge biohelix academics vault; do
+for func in career notepad tutor models sandbox research ibahng dotfiles finflux finforge biohelix academics vault; do
   unalias $func 2>/dev/null
 done
 
@@ -33,9 +31,6 @@ sandbox() { cd ~/Workspaces/sandbox && nvim }
 academics() { cd ~/Workspaces/career/academics && sc-im academics.sc }
 notepad() { cd ~/Workspaces && nvim notepad.txt }
 
-reports() { cd ~/Workspaces/reports && nvim }
-vsreports() { cd ~/Workspaces/reports && code }
-
 career() {cd ~/Workspaces/career && nvim }
 
 research() { cd ~/Research && nvim }
@@ -44,7 +39,6 @@ finflux() { cd ~/Workspaces/.finflux && nvim }
 finforge() { cd ~/Workspaces/finforge && nvim }
 biohelix() { cd ~/Workspaces/biohelix && nvim }
 models() { cd ~/Workspaces/models && nvim }
-
 
 # set history 
 HISTFILE=~/.zsh_history

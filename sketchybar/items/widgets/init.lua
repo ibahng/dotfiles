@@ -8,11 +8,11 @@ local widgets = {
     "battery",
     -- "volume",
     "wifi",
+    "ram",
+    "cpu",
     "world_clock",
     "agent",
     -- "rss",
-    -- "cpu",
-    -- "ram",
     -- "stocks"
 }
 
