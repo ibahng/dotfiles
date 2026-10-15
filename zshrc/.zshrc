@@ -35,6 +35,7 @@ career() {cd ~/Workspaces/career && nvim }
 research() { cd ~/Research && nvim }
 
 finflux() { cd ~/Workspaces/.finflux && nvim }
+media() { cd ~/Workspaces/media && nvim }
 # finforge() { cd ~/Workspaces/finforge && nvim }
 # biohelix() { cd ~/Workspaces/biohelix && nvim }
 # models() { cd ~/Workspaces/models && nvim }
