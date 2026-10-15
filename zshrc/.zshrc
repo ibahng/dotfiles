@@ -19,7 +19,7 @@ alias mydesk='yazi ~/myDesktop'
 alias wall='yazi ~/Pictures/Wallpapers'
 
 # NAVIGATION SHORTCUTS =============================================================================
-for func in career notepad tutor models sandbox research ibahng dotfiles finflux finforge biohelix academics vault; do
+for func in career notepad tutor models sandbox research ibahng dotfiles finflux finforge biohelix vault; do
   unalias $func 2>/dev/null
 done
 
@@ -27,18 +27,17 @@ ibahng() { cd ~/ibahng-com && nvim }
 dotfiles() { cd ~/dotfiles && nvim }
 vault() { cd ~/Workspaces/vault && nvim }
 tutor() { cd ~/Workspaces/tutor && nvim }
-sandbox() { cd ~/Workspaces/sandbox && nvim }
-academics() { cd ~/Workspaces/career/academics && sc-im academics.sc }
 notepad() { cd ~/Workspaces && nvim notepad.txt }
+sandbox() { cd ~/Workspaces/.sandbox && nvim }
 
 career() {cd ~/Workspaces/career && nvim }
 
 research() { cd ~/Research && nvim }
 
 finflux() { cd ~/Workspaces/.finflux && nvim }
-finforge() { cd ~/Workspaces/finforge && nvim }
-biohelix() { cd ~/Workspaces/biohelix && nvim }
-models() { cd ~/Workspaces/models && nvim }
+# finforge() { cd ~/Workspaces/finforge && nvim }
+# biohelix() { cd ~/Workspaces/biohelix && nvim }
+# models() { cd ~/Workspaces/models && nvim }
 
 # set history 
 HISTFILE=~/.zsh_history
