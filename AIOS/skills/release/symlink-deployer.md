@@ -23,7 +23,6 @@ Use this skill when:
 ```zsh
 mkdir -p ~/.config
 mkdir -p "$HOME/Library/Application Support"
-mkdir -p ~/.gemini/config
 ```
 
 ### Step 2: Deploy Symlinks Idempotently
@@ -43,7 +42,6 @@ ln -sfn ~/dotfiles/yazi ~/.config/yazi
 ln -sfn ~/dotfiles/sc-im ~/.config/sc-im
 ln -sfn ~/dotfiles/tmux/.tmux.conf ~/.tmux.conf
 ln -sfn ~/dotfiles/latexmkrc/.latexmkrc ~/.latexmkrc
-ln -sfn ~/dotfiles/gemini/config/hooks.json ~/.gemini/config/hooks.json
 ```
 
 ### Step 3: Verification

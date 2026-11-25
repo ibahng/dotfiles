@@ -45,14 +45,19 @@ ln -s ~/dotfiles/sketchybar ~/.config/sketchybar
 ```
 
 ```zsh
-# gemini (antigravity hooks)
-mkdir -p ~/.gemini/config
-ln -s ~/dotfiles/gemini/config/hooks.json ~/.gemini/config/hooks.json
+# agents (universal agent skills)
+ln -s ~/dotfiles/agents ~/.agents
 ```
 
 ```zsh
 # scripts --- also put script directory paths into $PATH
 chmod +x "script_path"
+```
+
+```zsh
+# prompt CLI (repeatable prompt manager)
+# Prompts are stored in ~/dotfiles/prompts/<name>.md
+# Usage: prompt <name> (copies to clipboard), prompt list, prompt show <name>
 ```
 
 Feburary 28, 2026 -- There have been some issues regarding yabai-v7.1.17 set up (specifically workspace navigation commands) on macOS Taheo 26.3. The issue was resolved when yabai was downgraded to yabai-v7.1.16.

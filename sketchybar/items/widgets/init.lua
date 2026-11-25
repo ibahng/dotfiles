@@ -11,7 +11,6 @@ local widgets = {
     "ram",
     "cpu",
     "world_clock",
-    "agent",
     -- "rss",
     -- "stocks"
 }

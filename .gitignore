@@ -1,3 +1,11 @@
 .zshrc_secrets
 notepad.txt
 
+# Antigravity CLI and agent session data
+gemini/antigravity-cli/
+gemini/
+.gemini/
+*.jsonl
+agent_sessions/
+sketchybar/scripts/antigravity_hook.py
+

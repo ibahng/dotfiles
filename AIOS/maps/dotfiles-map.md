@@ -52,7 +52,6 @@ The following table documents all verified, active configurations in this reposi
 | **Tmux** | `~/dotfiles/tmux/.tmux.conf` | `~/.tmux.conf` | `tmux source-file ~/.tmux.conf` |
 | **Latexmk** | `~/dotfiles/latexmkrc/.latexmkrc` | `~/.latexmkrc` | Checked on next `latexmk` run |
 | **Ticker** | `~/dotfiles/ticker/` | `~/.ticker-indices.yaml`<br/>`~/.ticker-industry.yaml` | `ticker` |
-| **Antigravity Hooks** | `~/dotfiles/gemini/config/hooks.json` | `~/.gemini/config/hooks.json` | Tested on agent lifecycle events |
 
 ---
 
