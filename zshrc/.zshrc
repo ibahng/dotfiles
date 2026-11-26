@@ -157,3 +157,30 @@ source /Users/ingyubahng/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 
 # Added by Antigravity CLI installer
 export PATH="/Users/ingyubahng/.local/bin:$PATH"
+
+# Completion for prompt CLI
+_prompt_completion() {
+  local -a subcmds
+  subcmds=("list:List available prompts" "show:Print prompt to terminal")
+
+  if (( CURRENT == 2 )); then
+    local prompts_dir="$HOME/dotfiles/prompts"
+    local -a prompt_files
+    if [[ -d "$prompts_dir" ]]; then
+      prompt_files=("${(@f)$(find "$prompts_dir" -maxdepth 1 -type f -exec basename {} \; | sed -E 's/\.(md|txt)$//')}")
+    fi
+    _describe 'command or prompt' subcmds -- prompt_files
+  elif (( CURRENT == 3 )); then
+    case "$words[2]" in
+      show)
+        local prompts_dir="$HOME/dotfiles/prompts"
+        local -a prompt_files
+        if [[ -d "$prompts_dir" ]]; then
+          prompt_files=("${(@f)$(find "$prompts_dir" -maxdepth 1 -type f -exec basename {} \; | sed -E 's/\.(md|txt)$//')}")
+          _describe 'prompt' prompt_files
+        fi
+        ;;
+    esac
+  fi
+}
+compdef _prompt_completion prompt

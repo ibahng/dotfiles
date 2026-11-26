@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# prompt - Quick prompt snippet manager for clipboard and terminal
+
+set -euo pipefail
+
+PROMPTS_DIR="${PROMPTS_DIR:-$HOME/dotfiles/prompts}"
+mkdir -p "$PROMPTS_DIR"
+
+# Color helpers (only when terminal stdout)
+if [ -t 1 ]; then
+  BOLD=$'\033[1m'
+  GREEN=$'\033[32m'
+  CYAN=$'\033[36m'
+  DIM=$'\033[2m'
+  RESET=$'\033[0m'
+else
+  BOLD=""
+  GREEN=""
+  CYAN=""
+  DIM=""
+  RESET=""
+fi
+
+show_help() {
+  cat << EOF
+${BOLD}Usage:${RESET}
+  prompt <name>          Copy prompt to clipboard
+  prompt list            List all available prompts
+  prompt show <name>     Print prompt to stdout without copying
+  prompt -h, --help      Show this help message
+
+${BOLD}Storage:${RESET}
+  Prompts are stored as markdown files in:
+  $PROMPTS_DIR
+EOF
+}
+
+find_prompt_file() {
+  local name="$1"
+  if [ -f "$PROMPTS_DIR/$name" ]; then
+    echo "$PROMPTS_DIR/$name"
+  elif [ -f "$PROMPTS_DIR/$name.md" ]; then
+    echo "$PROMPTS_DIR/$name.md"
+  elif [ -f "$PROMPTS_DIR/$name.txt" ]; then
+    echo "$PROMPTS_DIR/$name.txt"
+  else
+    return 1
+  fi
+}
+
+list_prompts() {
+  local count=0
+  for file in "$PROMPTS_DIR"/*; do
+    [ -f "$file" ] || continue
+    local base
+    base="$(basename "$file")"
+    local name="${base%.*}"
+    # Get first non-empty line as preview
+    local first_line
+    first_line="$(grep -v '^[[:space:]]*$' "$file" 2>/dev/null | head -n 1 || true)"
+    if [ ${#first_line} -gt 60 ]; then
+      first_line="${first_line:0:57}..."
+    fi
+    printf "  ${CYAN}%-16s${RESET} ${DIM}%s${RESET}\n" "$name" "$first_line"
+    count=$((count + 1))
+  done
+
+  if [ "$count" -eq 0 ]; then
+    echo "  ${DIM}(No prompts found in $PROMPTS_DIR)${RESET}"
+  fi
+}
+
+# No arguments or list command
+if [ $# -eq 0 ] || [ "$1" = "list" ] || [ "$1" = "-l" ] || [ "$1" = "--list" ]; then
+  echo -e "${BOLD}Available Prompts:${RESET}"
+  list_prompts
+  exit 0
+fi
+
+case "$1" in
+  -h|--help|help)
+    show_help
+    exit 0
+    ;;
+
+  show|-s)
+    if [ -z "${2:-}" ]; then
+      echo "Error: Missing prompt name. Usage: prompt show <name>" >&2
+      exit 1
+    fi
+    if file_path="$(find_prompt_file "$2")"; then
+      cat "$file_path"
+    else
+      echo "Error: Prompt '$2' not found." >&2
+      exit 1
+    fi
+    exit 0
+    ;;
+
+  *)
+    target_name="$1"
+    if file_path="$(find_prompt_file "$target_name")"; then
+      # If stdout is piped (e.g. prompt foo | some_cmd), output text to stdout and copy to clipboard
+      if [ ! -t 1 ]; then
+        cat "$file_path"
+        pbcopy < "$file_path" 2>/dev/null || true
+      else
+        # Normal interactive terminal invocation
+        pbcopy < "$file_path"
+        printf "${GREEN}✔ Copied '%s' prompt to clipboard.${RESET}\n" "$target_name"
+      fi
+    else
+      echo "Error: Prompt '$target_name' not found." >&2
+      echo "" >&2
+      echo -e "${BOLD}Available Prompts:${RESET}" >&2
+      list_prompts >&2
+      exit 1
+    fi
+    ;;
+esac

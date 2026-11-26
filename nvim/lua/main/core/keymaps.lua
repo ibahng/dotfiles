@@ -24,10 +24,13 @@ keymap("n", "<c-j>", "<c-w>j", opts)                          -- moving cursor t
 keymap("n", "<c-k>", "<c-w>k", opts)                          -- moving cursor to window on the right
 
 -- TOGGLETERM TERMINALS ===========================================================================
-keymap({ "n", "t" }, "<C-7>", function() _G.term1:toggle() end, opts)
-keymap({ "n", "t" }, "<C-8>", function() _G.term2:toggle() end, opts)
-keymap({ "n", "t" }, "<C-9>", function() _G.term3:toggle() end, opts)
-keymap({ "n", "t" }, "<C-0>", function() _G.term4:toggle() end, opts)
+keymap({ "n", "t" }, "<C-4>", function() _G.term_4:toggle() end, opts)
+keymap({ "n", "t" }, "<C-5>", function() _G.term_5:toggle() end, opts)
+keymap({ "n", "t" }, "<C-6>", function() _G.term_6:toggle() end, opts)
+keymap({ "n", "t" }, "<C-7>", function() _G.term_7:toggle() end, opts)
+keymap({ "n", "t" }, "<C-8>", function() _G.term_8:toggle() end, opts)
+keymap({ "n", "t" }, "<C-9>", function() _G.term_9:toggle() end, opts)
+keymap({ "n", "t" }, "<C-0>", function() _G.term_0:toggle() end, opts)
 
 -- BUFFERLINE NAVIGATION AND REARRANGEMENT ========================================================
 keymap("n", "<S-h>", "<cmd>BufferLineCyclePrev<CR>", opts)        -- moving between buffer tabs on top using shift h and l

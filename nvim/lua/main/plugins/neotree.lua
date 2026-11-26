@@ -1,4 +1,80 @@
 -- NEOTREE - visual directory tree navigation
+local video_extensions = {
+  mp4 = true,
+  mov = true,
+  m4v = true,
+  mkv = true,
+  avi = true,
+  webm = true,
+  wmv = true,
+  flv = true,
+}
+
+local audio_extensions = {
+  mp3 = true,
+  wav = true,
+  m4a = true,
+  aac = true,
+  flac = true,
+  ogg = true,
+  aiff = true,
+  aif = true,
+}
+
+local model_3d_extensions = {
+  glb = true,
+  gltf = true,
+  usdz = true,
+  obj = true,
+}
+
+local image_extensions = {
+  png = true,
+  jpg = true,
+  jpeg = true,
+  gif = true,
+  webp = true,
+  tif = true,
+  tiff = true,
+  bmp = true,
+  heic = true,
+}
+
+local function open_file_or_external(state)
+  local node = state.tree:get_node()
+  if node.type == "file" then
+    local path = node:get_id()
+    local extension = vim.fn.fnamemodify(path, ":e"):lower()
+    if extension == "pdf" then
+      vim.fn.jobstart({ "open", "-a", "Preview", path }, { detach = true })
+      return
+    elseif video_extensions[extension] or audio_extensions[extension] then
+      vim.fn.jobstart({ "open", "-a", "QuickTime Player", path }, { detach = true })
+      return
+    elseif image_extensions[extension] or model_3d_extensions[extension] then
+      vim.fn.jobstart({ "open", "-a", "Preview", path }, { detach = true })
+      return
+    end
+  end
+  require("neo-tree.sources.filesystem.commands").open(state)
+end
+
+local function open_in_finder(state)
+  local node = state.tree:get_node()
+  if not node then
+    return
+  end
+  local path = node:get_id()
+  if not path or path == "" then
+    return
+  end
+  if vim.fn.isdirectory(path) == 1 then
+    vim.fn.jobstart({ "open", path }, { detach = true })
+  else
+    vim.fn.jobstart({ "open", "-R", path }, { detach = true })
+  end
+end
+
 return {
   "nvim-neo-tree/neo-tree.nvim",
   branch = "v3.x",
@@ -131,30 +207,8 @@ return {
           "toggle_node",
           nowait = false,
         },
-        ["<2-LeftMouse>"] = function(state)
-          local node = state.tree:get_node()
-          if node.type == "file" then
-            local path = node:get_id()
-            local extension = vim.fn.fnamemodify(path, ":e"):lower()
-            if extension == "pdf" then
-              vim.fn.jobstart({ "open", "-a", "Preview", path }, { detach = true })
-              return
-            end
-          end
-          require("neo-tree.sources.filesystem.commands").open(state)
-        end,
-        ["<cr>"] = function(state)
-          local node = state.tree:get_node()
-          if node.type == "file" then
-            local path = node:get_id()
-            local extension = vim.fn.fnamemodify(path, ":e"):lower()
-            if extension == "pdf" then
-              vim.fn.jobstart({ "open", "-a", "Preview", path }, { detach = true })
-              return
-            end
-          end
-          require("neo-tree.sources.filesystem.commands").open(state)
-        end,
+        ["<2-LeftMouse>"] = open_file_or_external,
+        ["<cr>"] = open_file_or_external,
         ["<esc>"] = "cancel", -- close preview or floating neo-tree window
         ["P"] = {
           "toggle_preview",
@@ -194,29 +248,11 @@ return {
         ["<"] = "prev_source",
         [">"] = "next_source",
         ["i"] = "show_file_details",
-        ["O"] = function(state)
-          local node = state.tree:get_node()
-          local path = node:get_id()
-          local extension = vim.fn.fnamemodify(path, ":e"):lower()
-
-          local image_extensions = {
-            png = true,
-            jpg = true,
-            jpeg = true,
-            gif = true,
-            webp = true,
-            tif = true,
-            tiff = true,
-            bmp = true,
-            heic = true,
-          }
-
-          if image_extensions[extension] then
-            vim.fn.jobstart({ "open", "-a", "Preview", path }, { detach = true })
-          else
-            require("neo-tree.canvas").dispatch("open", state)
-          end
-        end,
+        ["O"] = open_file_or_external,
+        ["F"] = {
+          open_in_finder,
+          desc = "open in finder",
+        },
       },
     },
     nesting_rules = {

@@ -1,0 +1,1 @@
+First, please read `me.md` or `base.md` within the first level of this repository. Then review the map files within the `AIOS/maps` directory for relevant context. Confirm you've read, then await instruction.
