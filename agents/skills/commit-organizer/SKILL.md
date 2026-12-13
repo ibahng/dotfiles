@@ -1,0 +1,22 @@
+---
+name: commit-organizer
+description: "Turn accumulated Git changes into a reviewable sequence of local commits. Use when asked to organize, split, stage, or commit a backlog of changes by purpose. Present the commit plan and wait for approval before making Git changes."
+---
+
+# Commit Organizer
+
+## Review and propose
+
+1. Identify the intended checkout, branch, and current commit. Read applicable AGENTS.md files for affected paths and inspect the repository's commit conventions. Work within one checkout at a time.
+2. Inspect staged and unstaged diffs and list untracked files. Include existing staged changes in the proposed grouping while preserving the current staging during review. Inspect new files individually. For reorganizations, pair old and new paths by content and report moves together. Check the active branch and flag unfinished Git operations or unresolved conflicts.
+3. Group changes by purpose. Keep behavior, tests, and closely related documentation together. Order commits so prerequisites come first. Include a suggested message and the files or specific parts of files for each group. Account for all changes by assigning them to a group, listing them for exclusion, or flagging them for review. Treat credentials, local state, generated files, and binaries according to repository guidance and inspect unfamiliar paths before proposing them.
+4. Present the proposed commits and wait for the user's go-ahead on that plan. Keep the preview read-only even when the initial request asks to make commits. For overlapping changes in one file, propose a split only if it can be staged and verified cleanly. Surface inseparable changes for review.
+
+## Apply an approved plan
+
+1. Recheck the branch, current commit, staged changes, and planned content against the preview. If they changed materially, show the revised plan and get approval. Resolve unfinished Git operations or conflicts with the user before proceeding.
+2. Stage only the changes approved for the next commit. If the existing staging needs rearranging, preserve a recoverable copy of its staged diff, including binary changes, before making adjustments. Avoid broad staging commands. Use explicit paths for whole-file changes and stage reviewed patches for partial changes. Leave working files intact.
+3. Inspect the staged diff before each commit and confirm it includes precisely the approved group. Run applicable checks and let normal Git hooks run. If a check requires an isolated view of the commit because other changes are present, verify against the staged contents. Stop if staging, checks, or committing fails. Report completed commits and remaining staged and unstaged work so the user can resume safely.
+4. Confirm the resulting commit and review the remaining changes before moving on. Report the commit IDs and messages, checks performed, and anything left over. Pushing is a separate task and requires its own request.
+
+Use Git's built-in commands. Keep this procedure independent of agent-specific tools. To test it, use a disposable repository with staged and unstaged changes in one file, a move, and a commit hook that fails midway through the plan.
