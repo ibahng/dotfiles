@@ -7,4 +7,5 @@ gemini/
 .gemini/
 *.jsonl
 agent_sessions/
+.DS_Store
 
