@@ -1,0 +1,86 @@
+{
+  "links": [
+    {
+      "name": "kitty",
+      "source": "terminal/kitty",
+      "destination": ".config/kitty"
+    },
+    {
+      "name": "nvim",
+      "source": "terminal/nvim",
+      "destination": ".config/nvim"
+    },
+    {
+      "name": "tmux",
+      "source": "terminal/tmux/.tmux.conf",
+      "destination": ".tmux.conf"
+    },
+    {
+      "name": "zsh",
+      "source": "shell/zsh/.zshrc",
+      "destination": ".zshrc"
+    },
+    {
+      "name": "yabai",
+      "source": "wm/yabai",
+      "destination": ".config/yabai"
+    },
+    {
+      "name": "skhd",
+      "source": "wm/skhd",
+      "destination": ".config/skhd"
+    },
+    {
+      "name": "sketchybar",
+      "source": "wm/sketchybar",
+      "destination": ".config/sketchybar"
+    },
+    {
+      "name": "hammerspoon",
+      "source": "wm/hammerspoon",
+      "destination": ".hammerspoon"
+    },
+    {
+      "name": "yazi",
+      "source": "apps/yazi",
+      "destination": ".config/yazi"
+    },
+    {
+      "name": "lazygit",
+      "source": "apps/lazygit/config.yml",
+      "destination": "Library/Application Support/lazygit/config.yml"
+    },
+    {
+      "name": "latex",
+      "source": "apps/latex/.latexmkrc",
+      "destination": ".latexmkrc"
+    },
+    {
+      "name": "agents",
+      "source": "agents",
+      "destination": ".agents"
+    },
+    {
+      "name": "bin",
+      "source": "bin",
+      "destination": "bin"
+    },
+    {
+      "name": "fastfetch",
+      "source": "apps/fastfetch/config.jsonc",
+      "destination": ".config/fastfetch/config.jsonc"
+    }
+  ],
+  "app_managed": [
+    {
+      "name": "obsidian",
+      "source": "apps/obsidian",
+      "reason": "Select the configuration location through the application settings. No symlink is required."
+    },
+    {
+      "name": "ubersicht",
+      "source": "wm/ubersicht",
+      "reason": "Select this widget directory in Übersicht preferences. No symlink is required."
+    }
+  ]
+}

@@ -3,7 +3,7 @@
 
 set -euo pipefail
 
-PROMPTS_DIR="${PROMPTS_DIR:-$HOME/dotfiles/prompts}"
+PROMPTS_DIR="${PROMPTS_DIR:-$HOME/dotfiles/shell/prompts}"
 mkdir -p "$PROMPTS_DIR"
 
 # Color helpers (only when terminal stdout)

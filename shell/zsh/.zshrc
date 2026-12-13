@@ -6,8 +6,7 @@ if [ -f '/Users/ingyubahng/google-cloud-sdk/completion.zsh.inc' ]; then . '/User
 
 export PATH="\
 $HOME/edirect:\
-$HOME/bin/scripts/utils:\
-$HOME/bin/scripts/biohelix:\
+$HOME/bin:\
 $HOME/.local/bin:\
 $HOME/.local/share/bob/nvim-bin:\
 $PATH"
@@ -153,8 +152,6 @@ source /Users/ingyubahng/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 
 [ -f $HOME/dotfiles/zshrc/.zshrc_secrets ] && source ~/dotfiles/zshrc/.zshrc_secrets
 
-
-
 # Added by Antigravity CLI installer
 export PATH="/Users/ingyubahng/.local/bin:$PATH"
 
@@ -164,7 +161,7 @@ _prompt_completion() {
   subcmds=("list:List available prompts" "show:Print prompt to terminal")
 
   if (( CURRENT == 2 )); then
-    local prompts_dir="$HOME/dotfiles/prompts"
+    local prompts_dir="$HOME/dotfiles/shell/prompts"
     local -a prompt_files
     if [[ -d "$prompts_dir" ]]; then
       prompt_files=("${(@f)$(find "$prompts_dir" -maxdepth 1 -type f -exec basename {} \; | sed -E 's/\.(md|txt)$//')}")
@@ -173,7 +170,7 @@ _prompt_completion() {
   elif (( CURRENT == 3 )); then
     case "$words[2]" in
       show)
-        local prompts_dir="$HOME/dotfiles/prompts"
+        local prompts_dir="$HOME/dotfiles/shell/prompts"
         local -a prompt_files
         if [[ -d "$prompts_dir" ]]; then
           prompt_files=("${(@f)$(find "$prompts_dir" -maxdepth 1 -type f -exec basename {} \; | sed -E 's/\.(md|txt)$//')}")

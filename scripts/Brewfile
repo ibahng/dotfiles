@@ -1,0 +1,32 @@
+# Core configuration dependencies. Review changes before installing on a new Mac.
+brew "python"
+brew "bob" # Neovim versions are selected explicitly with Bob.
+brew "tmux"
+brew "yazi"
+brew "lazygit"
+brew "ripgrep"
+brew "jq"
+brew "zoxide"
+brew "zsh-syntax-highlighting"
+cask "kitty"
+
+# Desktop tools use upstream taps. Homebrew may require a trust decision.
+tap "asmvik/formulae"
+tap "felixkratz/formulae"
+brew "asmvik/formulae/skhd"
+brew "felixkratz/formulae/sketchybar"
+brew "lua"
+brew "luarocks"
+cask "hammerspoon"
+cask "font-sf-mono"
+cask "font-sf-pro"
+cask "font-hack-nerd-font"
+cask "font-jetbrains-mono-nerd-font"
+
+# Übersicht and the system-information widget dependencies.
+cask "ubersicht"
+brew "fastfetch"
+brew "aha"
+
+# Manual integrations are documented in README.md: Yabai, Bob's Neovim version,
+# Oh My Zsh and its custom plugins, Sketchybar Lua modules, and TeX.
