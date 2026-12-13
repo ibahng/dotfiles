@@ -1,6 +1,6 @@
 # spotify.widget
-command: "/Users/ingyubahng/dotfiles/ubersicht/spotify.widget/get_track.sh"
-refreshFrequency: 100
+command: "bash spotify.widget/get_track.sh"
+refreshFrequency: 1000
 style: """
   top: 50px;
   left: 1042px;
@@ -74,7 +74,7 @@ style: """
   @keyframes bounce4  { from { height: 3px; } to { height: 12px; } }
   @keyframes bounce5  { from { height: 3px; } to { height: 20px; } }
   .paused .bar
-    animation-play-state: paused;
+    animation-play-state: paused !important;
     transform: scaleY(0.214);
     transition: transform 0.4s ease;
 """
@@ -97,16 +97,17 @@ render: ->
       </div>
       <span class='time'>0:00</span>
     </div>
-    <div class='viz' id='visualizer'>
+    <div class='viz paused' id='visualizer'>
       #{bars}
     </div>
   </div>
   """
 update: (output, domEl) ->
-  output = output.trim()
-  if output == "not running"
-    $(domEl).find('.track').text("Spotify not running")
-    $(domEl).find('.artist').text("--")
+  output = (output or "").trim()
+  if output == "not running" or output == "no track" or output.startsWith("error|")
+    message = if output == "not running" then "Spotify not running" else if output == "no track" then "No track selected" else "Spotify unavailable"
+    $(domEl).find('.track').text(message)
+    $(domEl).find('.artist').text(if output.startsWith("error|") then output.slice(6) else "--")
     $(domEl).find('.album').text("--")
     $(domEl).find('.progress-fill').css('width', '0%')
     $(domEl).find('.time').text("-:--")
@@ -114,7 +115,12 @@ update: (output, domEl) ->
     return
   parts = output.split('|')
   return if parts.length < 6
-  [track, artist, album, state, position, duration] = parts
+  duration = parts.pop()
+  position = parts.pop()
+  state = parts.pop()
+  album = parts.pop()
+  artist = parts.pop()
+  track = parts.join('|')
   pos = parseFloat(position) || 0
   dur = parseFloat(duration) / 1000 || 1
   pct = Math.min(100, (pos / dur * 100)).toFixed(1)

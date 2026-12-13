@@ -1,6 +1,6 @@
 # finance.widget
-command: "$HOME/dotfiles/ubersicht/ticker.widget/fetch_tickers.sh"
-refreshFrequency: 30000
+command: "PATH=/opt/homebrew/bin:/usr/local/bin:$PATH bash ticker.widget/fetch_tickers.sh"
+refreshFrequency: 60000
 style: """
   top: 258px;
   left: 725px;
@@ -89,15 +89,20 @@ render: -> """
       <span class='col-pct30'>30D %</span>
       <span class='col-spark'>30D Trend</span>
     </div>
+    <div class='ticker-status'></div>
     <div class='ticker-list'></div>
   </div>
 """
 update: (output, domEl) ->
-  lines = output.trim().split('\n')
+  lines = (output or "").trim().split('\n')
+  $(domEl).find('.ticker-status').text('')
   list = $(domEl).find('.ticker-list')
   list.empty()
   currentCategory = ""
   for line in lines
+    if line.startsWith("__STATUS__|")
+      $(domEl).find('.ticker-status').text(line.slice(11))
+      continue
     [category, ticker, price, change, pct, pct30, spark] = line.trim().split('|')
     continue unless ticker and price
     if category != currentCategory
