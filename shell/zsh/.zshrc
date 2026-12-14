@@ -181,3 +181,19 @@ _prompt_completion() {
   fi
 }
 compdef _prompt_completion prompt
+
+# Completion for preview CLI
+_preview_completion() {
+  local -a subcmds
+  subcmds=("list:List available preview labs")
+
+  if (( CURRENT == 2 )); then
+    local labs_dir="${MEDIA_REPO_DIR:-$HOME/Workspaces/media}/_presets/preview_labs"
+    local -a lab_names
+    if [[ -d "$labs_dir" ]]; then
+      lab_names=("${(@f)$(find "$labs_dir" -maxdepth 1 -type f -name 'preview_*.py' -exec basename {} \; | sed -E 's/^preview_//; s/\.py$//' | sort)}")
+    fi
+    _describe 'command or preview lab' subcmds -- lab_names
+  fi
+}
+compdef _preview_completion preview

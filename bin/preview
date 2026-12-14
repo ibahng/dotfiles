@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# preview - Launch and list interactive preset preview labs from any directory
+
+set -euo pipefail
+
+MEDIA_REPO_DIR="${MEDIA_REPO_DIR:-/Users/ingyubahng/Workspaces/media}"
+LABS_DIR="$MEDIA_REPO_DIR/_presets/preview_labs"
+
+# Color helpers (only when terminal stdout)
+if [ -t 1 ]; then
+  BOLD=$'\033[1m'
+  GREEN=$'\033[32m'
+  CYAN=$'\033[36m'
+  DIM=$'\033[90m'
+  RESET=$'\033[0m'
+else
+  BOLD=""
+  GREEN=""
+  CYAN=""
+  DIM=""
+  RESET=""
+fi
+
+show_help() {
+  cat << EOF
+${BOLD}Usage:${RESET}
+  preview <name> [options]    Open a preview lab in the browser
+  preview list                List all available preview labs
+  preview -h, --help          Show this help message
+
+${BOLD}Options:${RESET}
+  --bg                        Run the preview server in the background
+  --port <port>               Preferred port (auto-picks next free port if busy)
+  --no-browser                Start the server without opening a browser tab
+  --test                      Run the lab's smoke test (where supported)
+
+${BOLD}Source:${RESET}
+  Labs live in:
+  $LABS_DIR
+EOF
+}
+
+ensure_repo() {
+  if [ ! -d "$LABS_DIR" ]; then
+    echo "Error: Preview labs directory not found: $LABS_DIR" >&2
+    exit 1
+  fi
+}
+
+list_labs() {
+  ensure_repo
+  (
+    cd "$MEDIA_REPO_DIR"
+    uv run python -c '
+import sys
+from _presets.preview_labs._shared.lab_server import discover_labs, format_grouped_labs
+
+bold, cyan, dim, reset = sys.argv[1:5]
+print(format_grouped_labs(discover_labs(), bold=bold, cyan=cyan, dim=dim, reset=reset))
+' "$BOLD" "$CYAN" "$DIM" "$RESET"
+  )
+}
+
+resolve_lab_name() {
+  local raw="$1"
+  local name="${raw#preview_}"
+  name="${name%.py}"
+  if [ -f "$LABS_DIR/preview_${name}.py" ]; then
+    printf '%s\n' "$name"
+    return 0
+  fi
+  return 1
+}
+
+if [ $# -eq 0 ] || [ "$1" = "list" ] || [ "$1" = "-l" ] || [ "$1" = "--list" ]; then
+  echo -e "${BOLD}Available Preview Labs:${RESET}"
+  list_labs
+  exit 0
+fi
+
+case "$1" in
+  -h|--help|help)
+    show_help
+    exit 0
+    ;;
+  *)
+    ensure_repo
+    target_input="$1"
+    shift
+    if ! lab_name="$(resolve_lab_name "$target_input")"; then
+      echo "Error: Preview lab '$target_input' not found." >&2
+      echo "" >&2
+      echo -e "${BOLD}Available Preview Labs:${RESET}" >&2
+      list_labs >&2
+      exit 1
+    fi
+
+    run_bg=0
+    forward_args=()
+    for arg in "$@"; do
+      if [ "$arg" = "--bg" ]; then
+        run_bg=1
+      else
+        forward_args+=("$arg")
+      fi
+    done
+
+    module="_presets.preview_labs.preview_${lab_name}"
+    if [ "$run_bg" -eq 1 ]; then
+      log_file="${TMPDIR:-/tmp}/preview_${lab_name}.log"
+      (
+        cd "$MEDIA_REPO_DIR"
+        nohup uv run python -m "$module" "${forward_args[@]}" >"$log_file" 2>&1 &
+        printf '%s\n' "$!"
+      ) | {
+        read -r pid
+        printf "${GREEN}✔ Started '%s' in background (pid %s).${RESET}\n" "$lab_name" "$pid"
+        printf "  ${DIM}Log: %s${RESET}\n" "$log_file"
+      }
+    else
+      cd "$MEDIA_REPO_DIR"
+      exec uv run python -m "$module" "${forward_args[@]}"
+    fi
+    ;;
+esac

@@ -2,6 +2,7 @@
 
 ## Navigation
 
+- [preview](preview) lists and launches preset preview labs from the media repository.
 - [prompt](prompt) reads snippets from [shell/prompts/](../shell/prompts/) and supports listing, printing, and clipboard copying.
 - [prun](prun) runs a Python script through uv and writes adjacent stdout and stderr files.
 
