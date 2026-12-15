@@ -4,6 +4,7 @@
 
 - [skills/builder/](skills/builder/SKILL.md) creates skills, workflows, repository guidance, and scaffolds.
 - [skills/commit-organizer/](skills/commit-organizer/SKILL.md) groups pending Git changes into reviewable local commits.
+- [skills/helper/](skills/helper/SKILL.md) provides meta-helpers such as refining voice-dictated word dumps into repository-grounded prompts.
 - [skills/janitor/](skills/janitor/SKILL.md) audits and aligns references, conventions, skills, workflows, and guidance.
 - [skills/system/](skills/system/SKILL.md) covers storage audits and task orchestration.
 - [skills/init-session/](skills/init-session/SKILL.md) provides a repository briefing.
