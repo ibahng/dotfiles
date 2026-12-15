@@ -11,6 +11,9 @@ import subprocess
 import sys
 
 
+ONE_HUNDRED_MIB = 100 * 1024 * 1024
+TWO_GIB = 2 * 1024 * 1024 * 1024
+
 OPERATIONS = {
     "MERGE_HEAD": "merge",
     "rebase-merge": "rebase",
@@ -62,12 +65,15 @@ def inspect_status(status):
     return headers, changes, untracked
 
 
-def path_digest(path):
+def path_info(path):
+    """Return (sha256_or_missing, byte_size) for a working-tree path."""
     digest = hashlib.sha256()
     try:
-        mode = path.lstat().st_mode
+        info = path.lstat()
     except FileNotFoundError:
-        return "missing"
+        return "missing", 0
+    mode = info.st_mode
+    size = info.st_size if stat.S_ISREG(mode) or stat.S_ISLNK(mode) else 0
     digest.update(str(mode).encode("ascii"))
     if stat.S_ISLNK(mode):
         digest.update(os.fsencode(os.readlink(path)))
@@ -75,7 +81,7 @@ def path_digest(path):
         with path.open("rb") as source:
             for block in iter(lambda: source.read(128 * 1024), b""):
                 digest.update(block)
-    return digest.hexdigest()
+    return digest.hexdigest(), size
 
 
 def inspect(directory):
@@ -98,12 +104,26 @@ def inspect(directory):
     ]
 
     working_paths = sorted({*untracked, *(entry["path"] for entry in changes)})
+    sizes = {}
     fingerprint = hashlib.sha256()
     fingerprint.update(status)
     fingerprint.update(b"\0".join(name.encode("ascii") for name in operations))
     for name in working_paths:
+        digest, size = path_info(Path(root) / name)
+        sizes[name] = size
         fingerprint.update(os.fsencode(name) + b"\0")
-        fingerprint.update(path_digest(Path(root) / name).encode("ascii") + b"\0")
+        fingerprint.update(digest.encode("ascii") + b"\0")
+
+    for entry in changes:
+        entry["bytes"] = sizes.get(entry["path"], 0)
+
+    untracked_sizes = {name: sizes[name] for name in untracked}
+    summary = {
+        "total_files": len(working_paths),
+        "total_bytes": sum(sizes.values()),
+        "oversized_100mib": [name for name in working_paths if sizes[name] >= ONE_HUNDRED_MIB],
+        "oversized_2gib": [name for name in working_paths if sizes[name] >= TWO_GIB],
+    }
 
     return {
         "repository": root,
@@ -111,8 +131,10 @@ def inspect(directory):
         "head": headers.get("branch.oid"),
         "upstream": headers.get("branch.upstream"),
         "operations": operations,
+        "summary": summary,
         "changes": changes,
         "untracked": untracked,
+        "untracked_sizes": untracked_sizes,
         "mixed": [
             entry["path"] for entry in changes
             if entry["staged"] != "." and entry["unstaged"] != "." and not entry.get("conflict")
