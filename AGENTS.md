@@ -22,14 +22,6 @@
 
 - [wm/AGENTS.md](wm/AGENTS.md) — Owns window management, hotkey configuration, desktop automation, and status widgets.
 
-- [wm/ubersicht/AGENTS.md](wm/ubersicht/AGENTS.md) — Owns desktop widgets and their widget-specific command helpers.
-
-- [wm/sketchybar/AGENTS.md](wm/sketchybar/AGENTS.md) — Owns status-bar modules, widget registration, and compiled event helpers.
-
-- [wm/hammerspoon/AGENTS.md](wm/hammerspoon/AGENTS.md) — Owns Hammerspoon application automation and bundled Spoons.
-
-- [terminal/nvim/AGENTS.md](terminal/nvim/AGENTS.md) — Owns Neovim startup, core settings, plugin specifications, and language tooling.
-
 ## Standards
 
 - Before planning changes or creating, editing, moving, or deleting files, identify the affected directories and read the applicable `AGENTS.md` files from the repository root through each target directory. Recheck guidance when the scope expands or those instructions change.
@@ -37,6 +29,7 @@
 - Keep changes scoped to the task and preserve existing user work.
 - Verify changes with the checks appropriate to the affected files and behavior. Report checks that could not be completed.
 - Keep secrets and unintended generated files, caches, and local session data out of commits. Review the diff and Git status before staging.
+- When Ingyu asks for a plan, present the complete plan in the conversation. Explain it in plain English by default. Include specific technical changes where they help, and use technical jargon only when Ingyu asks for it.
 - Edit configuration at its repository source. Inspect the active symlink and its target before changing deployment paths or moving a configuration.
 - Reload affected services gracefully when required to apply an authorized change.
 

@@ -23,17 +23,19 @@ Add an optional `.gitkeep` when the user wants the empty skills directory preser
 
 ## Run the command
 
-Run `python3 "/path/to/builder/scripts/repo_initializer.py" --root "/path/to/repository" --spec layout.json`. Provide `directories` as a list of repository-relative paths and `agents` as a list of Agents Builder specs, including one with `directory` set to `.`. Subsystem entries require a short `summary` for their ancestor navigation links. Set `keep_empty_skills` to `true` when the user requests a `.gitkeep`.
+Run `python3 "/path/to/builder/scripts/repo_initializer.py" --root "/path/to/repository" --spec layout.json`. Provide `directories` as a list of repository-relative paths and `agents` as a list of Agents Builder specs, including one with `directory` set to `.`. Subsystem entries require a short `summary` for the navigation link in their nearest parent guide. Set `keep_empty_skills` to `true` when the user requests a `.gitkeep`.
 
 ```json
 {"directories":["sources","analysis","reports"],"agents":[{"directory":".","title":"Research project","navigation":["Store original evidence in sources/ and results in reports/."]},{"directory":"analysis","title":"Analysis","summary":"Owns reproducible analysis of the source evidence.","standards":["Record inputs and reproduction steps."]}],"keep_empty_skills":true}
 ```
 
-The command previews the baseline, agreed directories, guidance, and missing ancestor links. Review the preview and use `--apply` when creation is authorized. A differing file at a planned destination is reported as a conflict. Use `--check` with the agreed paths to verify the resulting scaffold. Optional project files and Git initialization requested as separate work are handled outside this command.
+The command previews the baseline, agreed directories, guidance, and missing parent links. It links each subsystem from the nearest existing or planned parent guide. Review the preview and use `--apply` when creation is authorized. A differing file at a planned destination is reported as a conflict. Use `--check` with the agreed paths to verify the resulting scaffold. Optional project files and Git initialization requested as separate work are handled outside this command.
 
 Agents Builder supplies `assets/preferences.md` to the root `AGENTS.md` automatically. These preferences apply across the repository. Subsystem `AGENTS.md` files contain their local navigation and standards and inherit the root preferences.
 
 Agents Builder also inserts the baseline from `assets/root-standards.md` at the start of the root Standards section. Add project-specific rules through the root spec's `standards` list. The baseline requires identifying affected directories and reading applicable `AGENTS.md` files before planning changes or creating, editing, moving, or deleting files, and rechecking guidance when scope or instructions change. Include this rule in every generated root file. Local guidance inherits that baseline.
+
+The shared root baseline also tells agents to present the complete plan in the conversation in plain English by default. The initializer inherits this rule from Agents Builder.
 
 ## Verification and result
 

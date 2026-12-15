@@ -1,4 +1,4 @@
-"""Check AGENTS.md structure, navigation links, and ancestor connections."""
+"""Check AGENTS.md structure, navigation links, and parent connections."""
 
 import sys
 

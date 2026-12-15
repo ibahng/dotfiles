@@ -33,11 +33,15 @@ Supply one distinct navigation point per `navigation` array entry. The script re
 {"directory":"src/rendering/2d","title":"2D rendering","summary":"Owns the 2D rendering implementation and its local conventions.","standards":["Keep renderer inputs compatible with the shared interface."]}
 ```
 
-The command previews a link to the new `AGENTS.md`, with its subsystem summary, in every existing ancestor `AGENTS.md` up to the repository root. It preserves links that already resolve to the file and shows proposed navigation additions in the preview. It requires root guidance for local creation. Ancestor directories without guidance can inherit it. Use `--apply` to create the file and add missing links. For a revision, edit the existing file in place and use `--check` with `directory` to check its structure and ancestor links.
+The command previews a link to the new `AGENTS.md`, with its subsystem summary, in the nearest parent `AGENTS.md`. If the immediate parent directory inherits its guidance, walk up to the first directory with a guide. The root is the fallback and is required for local creation. An ancestor guide created in the same repository initializer run counts as a parent. Use `--apply` to create the file and add the parent link if it is missing. Existing links elsewhere are preserved. For a revision, edit the existing file in place and use `--check` with `directory` to validate its structure and parent link.
+
+When inserting a guide above existing subsystem guides, include navigation links to the guides that now inherit from it. Verify those child guides against their new parent. When aligning an older repository to this convention, confirm its parent links before removing redundant links higher in the tree.
 
 Root generation automatically copies the shared Preferences section into the document. `--check` flags missing or changed root preferences and a Preferences section in a subsystem file. Review existing-file conflicts or preference drift explicitly before editing established guidance.
 
 Root generation also inserts the shared Standards bullets before any `standards` supplied in the spec and avoids exact duplicates of those bullets. This includes identifying affected directories and reading their applicable guidance before planning or file changes, then rechecking guidance when scope or instructions change. Keep this rule in the shared Standards baseline so every generated root file includes it and subsystem files inherit it. `--check` reports missing baseline bullets while allowing repository-specific additions. Review a reported difference before changing existing guidance.
+
+The shared Standards also set the default for plan requests. Present the complete plan in the conversation in plain English, with specific technical changes where they help. Use technical jargon only when requested.
 
 ## Verification and result
 

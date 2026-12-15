@@ -1,4 +1,4 @@
-"""Create and check AGENTS.md files and their ancestor navigation links."""
+"""Create and check AGENTS.md files and their parent navigation links."""
 
 import re
 import sys
@@ -105,10 +105,11 @@ def plan_agents(plan, specs):
         for ancestor in ancestors(plan.root, child):
             if ancestor in targets:
                 targets[ancestor] = add_navigation_link(targets[ancestor], ancestor, child, summary)
-            else:
-                current = existing_updates[ancestor] if ancestor in existing_updates else plan.current(ancestor)
-                if current is not None:
-                    existing_updates[ancestor] = add_navigation_link(current, ancestor, child, summary)
+                break
+            current = existing_updates[ancestor] if ancestor in existing_updates else plan.current(ancestor)
+            if current is not None:
+                existing_updates[ancestor] = add_navigation_link(current, ancestor, child, summary)
+                break
     for path, text in targets.items():
         plan.file(path, text)
     for path, text in existing_updates.items():
@@ -150,8 +151,11 @@ def check_agents(root, directory):
         require_text(root / "AGENTS.md")
         for ancestor in ancestors(root, path):
             parent_text = read_text(ancestor)
-            if parent_text is not None and not links_to(parent_text, ancestor, path):
+            if parent_text is None:
+                continue
+            if not links_to(parent_text, ancestor, path):
                 raise BuildError(f"Missing navigation link to {path} in {ancestor}")
+            break
 
 
 def build(root, spec):
