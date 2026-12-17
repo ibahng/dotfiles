@@ -16,9 +16,7 @@ Identify the target directory or subtree and whether the user wants an audit or 
 
 Run `python3 "/path/to/janitor/scripts/agents_audit.py" --root "/path/to/repository"` for structure, local link targets, guidance chains, and the required link from each guide’s nearest parent guide. Add `--scope` for a subsystem. The script reports the full inherited guidance chain even though only the nearest parent supplies the required link. Compare the reported instructions with actual code and commands separately, and resolve the alignment direction before repairs.
 
-The shared Builder check also flags missing or changed root Preferences against `assets/preferences.md`, and a Preferences section in a subsystem file. Report these findings for review. The shared preferences apply at the root across project purposes.
-
-The root Standards section must contain the baseline bullets from Builder's `assets/root-standards.md`. Additional repository-specific standards are allowed. The audit reports missing baseline bullets for review.
+The global file provides shared preferences across repositories; each repository's root Standards section contains repository-specific standards only.
 
 Recheck the drift against the chosen source of truth. Resolve modified links, verify documented commands, and run applicable checks for changed implementation. Check inherited guidance and exceptions again after edits. Report the selected direction, changes made, checks run, and any remaining conflicts or verification gaps.
 

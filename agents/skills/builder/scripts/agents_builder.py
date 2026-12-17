@@ -12,22 +12,10 @@ from builder_io import (
 )
 
 
-def preferences():
-    return require_text(Path(__file__).resolve().parent.parent / "assets/preferences.md").strip()
-
-
-def root_standards():
-    asset = Path(__file__).resolve().parent.parent / "assets/root-standards.md"
-    return [line[2:] for line in require_text(asset).splitlines() if line.startswith("- ")]
-
-
-def render(spec, at_root=False):
+def render(spec):
     title = single_line(spec.get("title"), "title")
     navigation = lines(spec.get("navigation", []), "navigation")
     standards = lines(spec.get("standards", []), "standards")
-    if at_root:
-        baseline = root_standards()
-        standards = baseline + [item for item in standards if item not in baseline]
     if not navigation and not standards:
         raise BuildError("Include navigation or standards guidance")
     sections = [f"# {title}"]
@@ -35,8 +23,6 @@ def render(spec, at_root=False):
         sections.append(bullet_section("Navigation", navigation))
     if standards:
         sections.append(bullet_section("Standards", standards))
-    if at_root:
-        sections.append(preferences())
     return "\n\n".join(sections) + "\n"
 
 
@@ -91,7 +77,7 @@ def plan_agents(plan, specs):
         path = directory / "AGENTS.md"
         if path in targets:
             raise BuildError(f"Duplicate AGENTS.md target: {path}")
-        targets[path] = render(spec, at_root=directory == plan.root)
+        targets[path] = render(spec)
         if directory != plan.root:
             summaries[path] = single_line(spec.get("summary"), "subsystem summary")
 
@@ -124,29 +110,8 @@ def check_agents(root, directory):
     headings = [(index, line.strip()) for index, line in prose_lines(text) if re.match(r"^##\s", line)]
     sections = [heading for _, heading in headings]
     allowed = {"## Navigation", "## Standards"}
-    at_root = path.parent == root
-    if at_root:
-        allowed.add("## Preferences")
     if not sections or any(section not in allowed for section in sections) or len(set(sections)) != len(sections):
-        raise BuildError(f"Use Navigation and/or Standards; Preferences belongs only in root AGENTS.md: {path}")
-    if at_root:
-        if "## Standards" not in sections:
-            raise BuildError(f"Missing root Standards section: {path}")
-        index = sections.index("## Standards")
-        start = headings[index][0]
-        end = headings[index + 1][0] if index + 1 < len(headings) else len(text.splitlines())
-        bullets = {line.strip()[2:] for _, line in prose_lines("\n".join(text.splitlines()[start:end])) if line.strip().startswith("- ")}
-        missing = [item for item in root_standards() if item not in bullets]
-        if missing:
-            raise BuildError(f"Missing shared root standards in {path}: {'; '.join(missing)}")
-        if "## Preferences" not in sections:
-            raise BuildError(f"Missing root Preferences section: {path}")
-        index = sections.index("## Preferences")
-        start = headings[index][0]
-        end = headings[index + 1][0] if index + 1 < len(headings) else len(text.splitlines())
-        actual = "\n".join(text.splitlines()[start:end]).strip()
-        if actual != preferences():
-            raise BuildError(f"Root Preferences differ from the shared preferences asset; review the drift: {path}")
+        raise BuildError(f"Use Navigation and/or Standards: {path}")
     if path.parent != root:
         require_text(root / "AGENTS.md")
         for ancestor in ancestors(root, path):

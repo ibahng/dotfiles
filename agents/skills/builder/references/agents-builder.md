@@ -18,9 +18,9 @@ A directory can have more than one role. Choose the balance by the decisions con
 
 ## Write the file
 
-1. Use the exact filename `AGENTS.md`. Start with an H1 and write plain Markdown. Use `## Navigation` and `## Standards` as the section names. Include each section only when it adds guidance. Root files also include `## Preferences`, using the shared text in `assets/preferences.md` from the Builder skill root. Subsystem files inherit the root preferences.
+1. Use the exact filename `AGENTS.md`. Start with an H1 and write plain Markdown. Use `## Navigation` and `## Standards` as the section names. Include each section only when it adds guidance. Shared global guidance lives in the global `AGENTS.md` file, not in generated files.
 2. Under **Navigation**, give each distinct component, destination, or responsibility its own bullet. Keep a component's description with its path, and split independently described components into separate bullets. A supporting link within the same point can stay with it. Cover immediate children or key entrypoints that help readers choose the next step. At the repository root, include the shared guidance-reading rule under Standards so it covers planning, creation, edits, moves, and deletion, with guidance rechecked when scope or instructions change.
-3. Under **Standards**, record the scope, local rules, known exceptions, and checks that apply. Verify commands and the directory to run them from. Link to detailed shared contracts with relative paths and surface the constraints needed before editing. Root files begin this section with the shared bullets from `assets/root-standards.md` in the Builder skill, followed by repository-specific rules. Subsystem files inherit the root baseline and add local rules. Preserve inherited guidance and make any supported local exception explicit.
+3. Under **Standards**, record the scope, local rules, known exceptions, and checks that apply. Verify commands and the directory to run them from. Link to detailed shared contracts with relative paths and surface the constraints needed before editing. Repository-specific rules follow. Preserve inherited guidance and make any supported local exception explicit.
 4. Keep each prose paragraph or list item on one source line. When revising a file, preserve existing valid requirements and user edits. Surface contradictory instructions or a decision about a new requirement for the user.
 
 ## Run the command
@@ -37,11 +37,7 @@ The command previews a link to the new `AGENTS.md`, with its subsystem summary, 
 
 When inserting a guide above existing subsystem guides, include navigation links to the guides that now inherit from it. Verify those child guides against their new parent. When aligning an older repository to this convention, confirm its parent links before removing redundant links higher in the tree.
 
-Root generation automatically copies the shared Preferences section into the document. `--check` flags missing or changed root preferences and a Preferences section in a subsystem file. Review existing-file conflicts or preference drift explicitly before editing established guidance.
-
-Root generation also inserts the shared Standards bullets before any `standards` supplied in the spec and avoids exact duplicates of those bullets. This includes identifying affected directories and reading their applicable guidance before planning or file changes, then rechecking guidance when scope or instructions change. Keep this rule in the shared Standards baseline so every generated root file includes it and subsystem files inherit it. `--check` reports missing baseline bullets while allowing repository-specific additions. Review a reported difference before changing existing guidance.
-
-The shared Standards also set the default for plan requests. Present the complete plan in the conversation in plain English, with specific technical changes where they help. Use technical jargon only when requested.
+The shared global guidance also sets the default for plan requests. Present the complete plan in the conversation in plain English, with specific technical changes where they help. Use technical jargon only when requested.
 
 ## Verification and result
 
