@@ -153,6 +153,19 @@ def inventory(root):
             result["gaps"].append("Root AGENTS.md is missing or unreadable.")
     else:
         result["gaps"].append("Root AGENTS.md is a symlink; review its intended target explicitly.")
+    global_guidance = Path.home() / ".agents" / "AGENTS.md"
+    if global_guidance.is_symlink():
+        result["gaps"].append("Global AGENTS.md is a symlink; review its intended target explicitly.")
+    else:
+        try:
+            with global_guidance.open(encoding="utf-8") as source:
+                opening = source.read(4096).strip()
+            if not opening:
+                result["gaps"].append("Global AGENTS.md is empty.")
+            elif not opening.startswith("# "):
+                result["gaps"].append("Global AGENTS.md needs review; it may contain only a pointer to another overview.")
+        except (OSError, UnicodeError):
+            result["gaps"].append("Global AGENTS.md is missing or unreadable.")
     for key, limit in (("guidance", MAX_GUIDANCE), ("skills", MAX_SKILLS), ("gaps", 40), ("limits", 20)):
         if len(result[key]) > limit:
             result["limits"].append(f"Showing {limit} of {len(result[key])} {key} entries.")
