@@ -13,9 +13,11 @@ $PATH"
 
 # ALIASES ==========================================================================================
 alias lg='lazygit'
+alias oc='opencode'
 alias rankdisk='sudo du -sh ./* | sort -rh'
 alias mydesk='yazi ~/myDesktop'
 alias wall='yazi ~/Pictures/Wallpapers'
+alias dst='dsh --profile dsh-tui'
 
 # NAVIGATION SHORTCUTS =============================================================================
 for func in career notepad tutor models sandbox research ibahng dotfiles finflux finforge biohelix vault; do
