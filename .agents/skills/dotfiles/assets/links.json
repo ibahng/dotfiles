@@ -56,9 +56,14 @@
       "destination": ".latexmkrc"
     },
     {
-      "name": "agents",
-      "source": "agents",
-      "destination": ".agents"
+      "name": "agents-skills",
+      "source": "agents/skills",
+      "destination": ".agents/skills"
+    },
+    {
+      "name": "global-agents",
+      "source": "agents/GLOB_AGENTS.md",
+      "destination": ".agents/AGENTS.md"
     },
     {
       "name": "bin",

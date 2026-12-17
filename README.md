@@ -75,7 +75,8 @@ Verification uses `pass`, `fail`, `warn`, and `manual` statuses. Exit `0` means 
 | yazi | `apps/yazi` | `~/.config/yazi` |
 | lazygit | `apps/lazygit/config.yml` | `~/Library/Application Support/lazygit/config.yml` |
 | latex | `apps/latex/.latexmkrc` | `~/.latexmkrc` |
-| agents | `agents` | `~/.agents` |
+| agents-skills | `agents/skills` | `~/.agents/skills` |
+| global-agents | `agents/GLOB_AGENTS.md` | `~/.agents/AGENTS.md` |
 | bin | `bin` | `~/bin` |
 | fastfetch | `apps/fastfetch/config.jsonc` | `~/.config/fastfetch/config.jsonc` |
 
