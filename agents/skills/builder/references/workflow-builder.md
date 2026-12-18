@@ -1,65 +1,100 @@
 # Workflow Builder
 
-Create or revise a reusable sequence of domain skills. The workflow router decides what runs and when. Each phase describes its handoff, and the referenced domain skill supplies the procedure. Use the target workspace's existing skills and discovery conventions.
+## Purpose
 
-## Map the sequence
+Create or revise a reusable workflow that coordinates existing domain skills. The workflow router selects phases and manages progress, required reviews, and recovery. Each phase declares its handoff and delegates execution to a specific external skill or reference procedure. Domain skills own the implementation steps.
 
-1. Identify the final deliverable and take a representative run as the starting point. List the phases in order, what each receives and produces, and which domain skill owns the work. For an existing workflow, preserve its outcomes, approvals, and recovery rules unless the user asks to change them.
-2. Verify that each domain skill or specific procedure is available and that its inputs and outputs fit the handoff. Flag missing or incompatible dependencies before representing the workflow as ready to run.
-3. Define what proves that each output is ready for review and what the next phase needs. Choose durable artifacts that can be checked across sessions. Scope inputs, outputs, and any saved review decisions to the same run.
+## Inputs and prerequisites
 
-## Write the workflow
+Identify the target repository, skill discovery root, final deliverable, ordered phases, run scope, and existing domain skills. Start from a representative run. Establish each phase's required inputs, outputs, verification criteria, and review rule. Verify that the domain procedures exist and their inputs and outputs fit the handoff. Preserve established sequencing, permissions, approvals, outputs, and recovery rules when revising a workflow. Resolve consequential missing design decisions before representing the workflow as ready.
 
-- Name the folder `wf-<lowercase-hyphenated-name>` and give its `SKILL.md` the same `name` in YAML. Describe when to start or resume this workflow. Keep the router focused on the phase order, run state, and shared rules.
-- Link directly from `SKILL.md` to one `references/phase-<number>-<name>.md` file per phase. Start each reference with an H1 for the phase and omit YAML frontmatter. List required inputs, the exact domain procedure to use, outputs, verification, and what the user reviews. Resolve cross-skill paths from the target workspace's actual layout. Keep implementation steps in the domain skill.
-- Use one source line per prose paragraph or list item. Add execution helpers only when the target workflow needs them.
+The command requires Python 3.9 or later and the sibling Builder scripts. Paths to domain procedures are repository-relative. Each dependency must be a valid skill entrypoint or a directly routed reference procedure in a non-workflow skill elsewhere in the repository. Supporting scripts or assets may be added when needed for workflow coordination.
 
-## Run the command
+## Procedure
 
-Run `python3 "/path/to/builder/scripts/workflow_builder.py" --root "/path/to/repository" --spec workflow.json`. Provide the workflow `name`, `title`, `description`, and ordered `phases`. Each phase takes a `name`, `title`, repository-relative Markdown `procedure`, lists of `inputs`, `outputs`, and `verification` items, and a one-line `review` rule. Set `skills_dir` when the skill root differs from `.agents/skills`.
+### Design the sequence
 
-```json
-{"name":"review-brief","title":"Review a brief","description":"Start or resume an evidence brief review.","phases":[{"name":"review","title":"Review evidence","procedure":".agents/skills/review-evidence/SKILL.md","inputs":["An evidence brief and its cited sources."],"outputs":["A review with unsupported claims and gaps."],"verification":["Each finding identifies a claim and the supporting evidence checked."],"review":"Present the review and wait for explicit approval."}]}
-```
+List phases in execution order and assign each to one existing domain procedure. Choose durable outputs, checkpoints, and review evidence that can be tied to the same run and verified across sessions. Identify what each phase receives from the preceding phase and what its successor needs. Define required review decisions and what happens when a prerequisite or approved output changes. A phase with no required approval explicitly declares `None required.` for its review gate.
 
-The command checks the procedure paths and previews the router, phase files, and links. Use `--apply` when creation is authorized. For a revision, edit the affected files and use `--check` with `name` and any custom `skills_dir` to verify phase order, reference structure, and procedure links. Walk through the workflow's behavior separately.
+### Use the specialized workflow layout
 
-## Route, review, and resume
-
-1. For a start or resume request, select the earliest incomplete phase. If the user names a phase, check its inputs and all required prior approvals before selecting it. If a prerequisite is missing, report it and stop. Load only the selected phase reference and its necessary domain procedure.
-2. Check the actual output against the phase's verification criteria. If a valid output already exists but awaits review, present it and stop. A file's existence is evidence of output, not approval. When an approval must survive across sessions, use an existing durable record or store the explicit decision against the phase and a verifiable output version. Request review again if that version changes or the approval cannot be verified.
-3. Run one phase by default. After verification, show the output and pause at its required review gate. A request to continue through several phases can change the pace, with required reviews still governing progression. Report completion once the final output has passed verification and any required final review.
-4. If a phase fails, stop its dependents. Retain usable artifacts, report the last verified checkpoint, and say what is needed to resume. Recheck downstream outputs when a prerequisite changes and rerun those that depended on the superseded input.
-
-## Worked example
-
-In this example, an evidence-gathering skill produces an evidence brief, a writing skill turns the approved brief into a draft, and a review skill checks the approved draft and produces the final report. Each output is presented for review, including final sign-off. The domain skills shown are example dependencies that must resolve in the target workspace.
+The script generates the folder name, entrypoint metadata, ordered phase links, phase numbering and titles, headings, relative domain-procedure links, and shared routing rules. Supply the workflow-specific content through the structured specification. A workflow uses its own router and phase outline because it coordinates work performed by external skills.
 
 ```text
 <skills-root>/
-├── evidence-gathering/SKILL.md
-├── report-writing/SKILL.md
-├── report-review/SKILL.md
-└── wf-prepare-report/
+└── wf-<workflow-name>/
     ├── SKILL.md
     └── references/
-        ├── phase-1-gather.md
-        ├── phase-2-draft.md
-        └── phase-3-review.md
+        ├── phase-1-<phase-name>.md
+        └── phase-2-<phase-name>.md
 ```
 
-The router lists the phases in that order and uses `evidence-brief.md`, `draft.md`, and `final-report.md` in the selected run directory as output checkpoints. Here is a complete example of the first phase reference.
+The router has one H1 and these exact H2 sections, in order.
 
-```markdown
-# Phase 1 — Gather evidence
+| Section | Responsibility |
+| --- | --- |
+| Phases | A numbered direct link per phase in execution order, with labels matching the phase titles. |
+| Choose a phase | Shared instructions for start, resume, explicit phase requests, verification, review gates, completion, and failure recovery, supplied by the script. |
 
-- **Input** — `request.md` in the selected run directory. It defines the report question and scope.
-- **Domain procedure** — Read `evidence-gathering/SKILL.md` from the skills root and use it to gather evidence for the request.
-- **Output** — Write `evidence-brief.md` in the same run directory. Include the findings, supporting sources, and unresolved gaps.
-- **Verification** — Confirm that the brief addresses the report question, attributes each material claim to a source, and identifies gaps that affect the draft.
-- **Review gate** — Present the brief and the verification results. Wait for explicit approval of this version before the drafting phase.
+Every phase file has an H1 containing its phase number and title, no YAML frontmatter, and these exact H2 sections in order.
+
+| Section | Responsibility |
+| --- | --- |
+| Inputs | One bullet per needed input, or the plain-text marker `None required.` |
+| Domain procedure | Exactly one generated instruction linking to an established external skill entrypoint or directly routed reference. |
+| Outputs | At least one concrete output, one bullet per item. |
+| Verification | At least one concrete check, one bullet per item. |
+| Review gate | One line with the required review rule, or `None required.` if no review is required. |
+
+Use single-line items and meaningful names. Phase names are unique within the workflow. Every Markdown phase reference is linked exactly once. Put supplementary workflow helpers or data in scripts or assets rather than placing unrelated procedures among the phase files.
+
+### Generate the package
+
+Run:
+
+```sh
+python3 "/path/to/builder/scripts/workflow_builder.py" --root "/path/to/repository" --spec workflow.json
 ```
 
-## Verify the package
+Provide `name`, `title`, `description`, and ordered `phases`. The script adds the workflow prefix if needed. Each phase takes its own `name`, `title`, repository-relative `procedure`, lists of `inputs`, `outputs`, and `verification` items, and a single-line `review` rule. An empty or omitted input list renders the marker. Outputs and verification always require substantive items. Set `skills_dir` when the target skill root differs from the default. Use the optional `resources` list to create scripts or assets directories when the workflow needs coordination helpers or supporting data.
 
-Run `skills-ref validate` on the generated workflow when available. Resolve every phase link and domain reference. Walk through a fresh start, resume after approval, output awaiting review, explicit phase with missing prerequisites, and a completed run. Confirm that the router loads the appropriate phase only, stops at an unmet gate, and invalidates a checkpoint when its inputs or approved output change. Report which checks were static and which were run in the target client.
+For example, a report review might start with this specification, provided the example domain skill is present in the target repository.
+
+```json
+{
+  "name": "review-brief",
+  "title": "Review a brief",
+  "description": "Start or resume an evidence brief review.",
+  "phases": [
+    {
+      "name": "review",
+      "title": "Review evidence",
+      "procedure": ".agents/skills/review-evidence/SKILL.md",
+      "inputs": ["An evidence brief and its cited sources."],
+      "outputs": ["A review with unsupported claims and gaps."],
+      "verification": ["Each finding identifies a claim and the supporting evidence checked."],
+      "review": "Present the review and wait for explicit approval."
+    }
+  ]
+}
+```
+
+The command validates the specification and external dependencies and previews the generated files. Use `--apply` for authorized creation. Existing differing files are protected. For a revision, edit the affected files using the same layout and check them afterward.
+
+### Apply shared execution rules
+
+The generated router selects the earliest incomplete phase, checks named-phase prerequisites and prior approvals, and loads only the selected phase and its assigned procedure. It verifies outputs for the current run. If a valid output awaits required review, the router presents it without repeating the phase. It runs one phase by default and can honor a request to continue through several phases while respecting all required review gates.
+
+When approval must survive across sessions, record the explicit decision against the phase, run, and verified output version. Request review again when that output changes or approval cannot be verified. On failure, pause dependent phases, retain usable artifacts, report the last verified checkpoint and what is needed to resume, and revalidate dependent work when inputs change. Report completion after final verification and required review.
+
+The script owns the standard rule text. The chosen phase inputs, outputs, review policies, and real runtime decisions require workflow-specific reasoning and evidence.
+
+## Verification
+
+Run the same command with `--check` and the identifying fields `name` and any custom `skills_dir`. Workflow Janitor imports the identical validation logic and reports all findings by source path. The checks cover the workflow directory and entrypoint, the router's exact sections and shared rules, direct ordered phase links, unique phase names, missing and unlinked files, phase titles and sections, nonempty bullets and markers, domain-procedure links and valid external skill ownership, and single-line review gates. The script checks the presence and format of a review rule; its suitability and enforcement require behavioral review.
+
+Use the full Agent Skills validator when available. Walk through a fresh start, resume after approval, an output awaiting review, an explicit phase with missing prerequisites, a phase without a required review, a failed phase, a changed approved output, and a completed run. Confirm that inputs, outputs, and review decisions belong to the same run and that dependent work remains blocked until its requirements are met. Use isolated inputs or target-client traces where appropriate and state which checks actually ran.
+
+## Output
+
+Report the workflow package path, ordered phases, external dependencies, deliverables, review requirements, and unresolved handoff or runtime issues. State which static checks and behavioral checks passed, and which could not be performed.

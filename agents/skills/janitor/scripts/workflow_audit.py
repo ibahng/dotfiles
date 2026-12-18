@@ -1,10 +1,11 @@
-"""Check workflow phase order, sections, and domain procedure dependencies."""
+"""Audit workflow packages with Builder's shared structural and dependency checks."""
 
 import sys
 
 sys.dont_write_bytecode = True
-from janitor_io import prose_lines, run
-from workflow_builder import PHASE_SECTIONS, check
+from janitor_io import run
+from path_audit import audit_paths
+from workflow_builder import PHASE_SECTIONS, ROUTER_SECTIONS, workflow_issues
 
 
 def configure(parser):
@@ -12,32 +13,31 @@ def configure(parser):
 
 
 def audit(report, scope, args):
-    packages = [path for path in report.files(scope, args.include or ["*"], args.exclude) if path.name == "SKILL.md" and path.parent.name.startswith("wf-")]
+    files = set(report.files(scope, args.include or ["*"], args.exclude))
+    packages = {path.parent for path in files
+                if path.name == "SKILL.md" and path.parent.name.startswith("wf-")}
+    # Also identify a damaged package whose router was removed.
+    for directory in (scope, *report.directories):
+        if (directory.name.startswith("wf-") and not (directory / "SKILL.md").exists()
+                and (directory / "references").is_dir()):
+            packages.add(directory)
+    report.details["workflow_sections"] = {"router": list(ROUTER_SECTIONS), "phase": list(PHASE_SECTIONS)}
+    report.details["workflows"] = [str(path.relative_to(report.root)) for path in sorted(packages)]
     if not packages:
         report.finding(scope, "No wf- workflow packages found in scope")
-    for entry in packages:
-        if report.text(entry) is None:
-            continue
-        spec = {"name": entry.parent.name, "skills_dir": str(entry.parent.parent.relative_to(report.root))}
-        try:
-            check(report.root, spec)
-        except (OSError, ValueError) as error:
-            report.finding(entry, str(error))
-        phases = entry.parent / "references"
-        if phases.is_dir() and not phases.is_symlink():
-            for phase in sorted(phases.glob("phase-*.md")):
-                if phase.is_symlink():
-                    report.skipped.append({"path": str(phase.relative_to(report.root)), "reason": "symlink"})
-                    continue
-                text = report.text(phase)
-                if text is None:
-                    continue
-                headings = [(index, line.strip()[3:]) for index, line in prose_lines(text) if line.startswith("## ")]
-                for position, (start, title) in enumerate(headings):
-                    if title in PHASE_SECTIONS:
-                        stop = headings[position + 1][0] if position + 1 < len(headings) else len(text.splitlines())
-                        if not "\n".join(text.splitlines()[start + 1:stop]).strip():
-                            report.finding(phase, "Empty phase section", section=title)
+    for package in sorted(packages):
+        for issue in workflow_issues(report.root, package):
+            report.finding(**issue)
+        # Source selection controls package discovery; all owned phase files
+        # are always checked by the shared validator.
+        documents = sorted(path for path in files if path.suffix == ".md"
+                           and package in path.parents
+                           and not any(parent in packages for parent in path.parents
+                                       if parent != package and package in parent.parents))
+        for path in documents:
+            text = report.text(path)
+            if text is not None:
+                audit_paths(report, path, package, text, "workflow")
 
 
 if __name__ == "__main__":
