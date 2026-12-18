@@ -5,20 +5,29 @@ description: Give a short, read-only orientation to the active repository at the
 
 # Initialize Session
 
-## Run the inventory
+## Purpose
 
-Requires Python 3.9 or later. After resolving the repository, run `python3 "/path/to/init-session/scripts/init_session.py" --root "/path/to/repository"`. When running inside a Git working tree, omit `--root` to use its root automatically. The command prints a JSON inventory for the orientation steps below. It creates no files or directories.
+Load repository context at the beginning of a session so the model understands the layout, applicable guidance, preferences, and available local skills.
 
-Use the inventory's top-level layout, ordered guidance paths, local skill metadata, and sample candidates to select what to read. Read root guidance before other context. Sample suggestions are paths to inspect only when needed. The command skips symlink targets, nested repositories, dependencies, build outputs, and caches. It reports limits and unreadable paths. Continue with a bounded briefing when these leave gaps. Invalid scope exits with status `2` and needs to be resolved before continuing.
+## Inputs and prerequisites
 
-## Orient to the repository
+The active Git repository or an explicitly selected directory, and Python 3.9 or later. Clarify the scope only if no repository is identifiable or multiple targets are plausible.
 
-1. **Identify the repository.** Use the repository or path the user names. Otherwise, use the repository containing the active working directory. If no repository is identifiable or several are plausible, ask which to initialize before reading them.
-2. **Read repository guidance.** Read root `AGENTS.md` first, including its Preferences section, or use its contents if already loaded for the same repository. Carry those preferences through the session alongside the applicable instructions. Also read the shared global `AGENTS.md` at `~/.agents/AGENTS.md`, which holds the shared Standards and Preferences applied across repositories. Use `AGENTS.md` files as the source of repository instructions. If the root file is missing, empty, or contains only a pointer to another overview, flag the guidance gap and continue with a bounded, read-only orientation from repository evidence.
-3. **Map the main subsystems.** Inspect the top-level layout and locate nested `AGENTS.md` files in repository source directories. Read the ones that explain major subsystem boundaries. Leave narrower instructions for the task that reaches those paths. Skip dependencies, build outputs, caches, and unrelated repositories.
-4. **Identify repository skills.** Check the repository's skill roots, such as `.agents/skills/` or a repository-owned `agents/skills/` tree. Read the `name` and `description` from usable `SKILL.md` entrypoints and summarize the relevant capabilities and workflows. Leave full procedures and their references for when they are invoked.
-5. **Sample selectively.** Where the layout and guidance leave a subsystem unclear, inspect a representative manifest, entrypoint, or source file. Use at most two samples per unclear major subsystem, and stop when you can explain its role. Treat observations from these files as evidence about the repository.
+## Procedure
 
-## Report and wait
+1. Run the read-only [inventory script](scripts/init_session.py) with the selected repository root, or omit the root option to resolve the current Git working tree.
 
-Briefly state the repository's purpose, the major subsystems and where work belongs, and the repository skills or workflows you found. Name the guidance you read and flag material gaps. Keep the briefing in the conversation. When invoked on its own, end after the briefing and await the next instruction.
+   ```sh
+   python3 "/path/to/init-session/scripts/init_session.py" --root "/path/to/repository"
+   ```
+
+2. Ingest the returned JSON directly. It includes root and global guidance, nested guidance texts and their scopes, the subsystem map, skill activation metadata, and bounded representative excerpts where guidance is missing. Carry the applicable instructions into the session.
+3. Analyze the collected context and infer the repository's purpose and major boundaries. Retrieve additional files only for material missing context. Increase `--guidance-budget`, `--guidance-file-budget`, `--guidance-limit`, or `--sample-budget` if necessary.
+
+## Verification
+
+Check reported gaps, limits, unavailable guidance, and truncated excerpts. Treat excerpts as evidence and apply directory-specific guidance when work reaches that directory. Resolve invalid scope (exit two) before continuing.
+
+## Output
+
+Briefly report the repository purpose, major subsystems, available skill workflows, and material guidance gaps. When invoked on its own, wait for the next instruction. The script creates no files or directories.
