@@ -4,9 +4,10 @@
 import argparse
 from bisect import bisect_left
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 import heapq
 import html
+import json
 import os
 from pathlib import Path
 import shutil
@@ -35,55 +36,68 @@ class Item:
 class Ranking:
     items: list = field(default_factory=list)
     count: int = 0
+    limit: int = REPORT_LIMIT
 
     def add(self, item):
         self.count += 1
-        if len(self.items) < REPORT_LIMIT:
+        if len(self.items) < self.limit:
             heapq.heappush(self.items, item)
         elif item > self.items[0]:
             heapq.heapreplace(self.items, item)
 
 
-def git_inventory(root):
-    """Return sorted absolute paths for indexed entries, or an explanation."""
+def git_root(directory):
     git = shutil.which("git")
     if git is None:
-        return [], "Git unavailable. Tracked-file protection could not be checked."
+        raise RuntimeError("Git is unavailable")
+    result = subprocess.run([git, "-C", str(directory), "rev-parse", "--show-toplevel"],
+                            capture_output=True, timeout=20, env={**os.environ, "LC_ALL": "C"})
+    if result.returncode:
+        if b"not a git repository" in result.stderr:
+            return None
+        raise RuntimeError("Could not identify a Git working tree")
+    return Path(os.fsdecode(result.stdout.removesuffix(b"\n"))).resolve()
+
+
+def git_inventory(root):
+    """Return sorted tracked paths, coverage status, and an explanation."""
     try:
-        repo = subprocess.run([git, "-C", str(root), "rev-parse", "--show-toplevel"],
-                              capture_output=True, timeout=20)
-        if repo.returncode:
-            if b"not a git repository" in repo.stderr:
-                return [], "The selected directory is outside a Git working tree."
-            return [], "Could not identify a Git working tree. Tracked status is unverified."
-        repo_root = os.fsdecode(repo.stdout.removesuffix(b"\n"))
-        tracked = subprocess.run([git, "-C", repo_root, "ls-files", "-z"],
+        repo_root = git_root(root)
+        if repo_root is None:
+            return [], True, "The selected directory is outside a Git working tree."
+        tracked = subprocess.run(["git", "-C", str(repo_root), "ls-files", "-z"],
                                  capture_output=True, check=True, timeout=60)
-    except (OSError, subprocess.SubprocessError):
-        return [], "Git inventory failed. Tracked status is unverified."
-    paths = sorted(os.path.join(repo_root, os.fsdecode(p)) for p in tracked.stdout.split(b"\0") if p)
-    return paths, f"Checked tracked files in {repo_root}. Nested repositories may have their own index."
+        paths = sorted(os.path.join(str(repo_root), os.fsdecode(p))
+                       for p in tracked.stdout.split(b"\0") if p)
+        return paths, True, f"Checked tracked files in {repo_root}. Nested repositories may have their own index."
+    except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+        return [], False, f"Git inventory unavailable ({error}). Tracked status is unverified."
 
 
 class Scanner:
-    def __init__(self, root, root_stat, tracked, system=False):
+    def __init__(self, root, root_stat, tracked, system=False, *, tracked_verified=True,
+                 limit=REPORT_LIMIT, min_candidate_mib=100, archive_age_days=180):
         self.root = str(root)
         self.excluded_mount_root = str(root / "Volumes") if system else None
         self.device = root_stat.st_dev
         self.tracked = tracked
         self.tracked_set = set(tracked)
+        self.tracked_verified = tracked_verified
+        self.limit = limit
+        self.min_candidate_mib = min_candidate_mib
+        self.archive_age_days = archive_age_days
         self.hardlinks = set()
         self.counts = Counter()
         self.notes = []
-        self.directories = Ranking()
-        self.files = Ranking()
-        self.regenerable = Ranking()
-        self.review = Ranking()
-        self.top_level = Ranking()
-        self.archive_cutoff = time.time() - 180 * 86400
+        self.directories = Ranking(limit=limit)
+        self.files = Ranking(limit=limit)
+        self.regenerable = Ranking(limit=limit)
+        self.review = Ranking(limit=limit)
+        self.top_level = Ranking(limit=limit)
+        self.archive_cutoff = time.time() - archive_age_days * 86400
 
     def note(self, path, message):
-        if len(self.notes) < REPORT_LIMIT:
+        if len(self.notes) < self.limit:
             self.notes.append((path, message))
 
     def is_tracked(self, path, directory):
@@ -110,6 +124,7 @@ class Scanner:
         regular = stat.S_ISREG(info.st_mode)
         size = info.st_blocks * 512
         if regular and info.st_nlink > 1:
+            self.counts["hardlinked entries"] += 1
             inode = (info.st_dev, info.st_ino)
             if inode in self.hardlinks:
                 self.counts["duplicate hard links skipped"] += 1
@@ -120,15 +135,17 @@ class Scanner:
         protected = protected or name == ".git"
         if directory:
             before = self.candidate_boundary_count()
+            links_before = self.counts["hardlinked entries"]
             size += self.scan_children(path, protected)
             if path != self.root:
                 self.directories.add(Item(size, path))
                 if not protected and self.candidate_boundary_count() == before and size:
-                    self.classify(path, name, size, info, directory=True)
+                    self.classify(path, name, size, info, directory=True,
+                                  shared=self.counts["hardlinked entries"] > links_before)
         elif regular and size:
             self.files.add(Item(size, path))
             if not protected:
-                self.classify(path, name, size, info, directory=False)
+                self.classify(path, name, size, info, directory=False, shared=info.st_nlink > 1)
         return size
 
     def candidate_boundary_count(self):
@@ -159,19 +176,33 @@ class Scanner:
             self.note(path, str(error))
         return size
 
-    def classify(self, path, name, size, info, directory):
-        if self.is_tracked(path, directory):
-            return
-        if directory and name in CACHES:
-            self.regenerable.add(Item(size, path, "Known Python tool cache. Verify its owner and confirm the tool can rebuild it."))
-        elif directory and size >= 100 * MIB:
+    def classify(self, path, name, size, info, directory, shared=False):
+        likely = directory and name in CACHES
+        if likely:
+            evidence = "Known Python tool cache. Verify its owner and confirm the tool can rebuild it."
+        elif size >= self.min_candidate_mib * MIB:
             parent = Path(path).parent
-            if name in BUILD_DIRS:
-                self.review.add(Item(size, path, "Name suggests build output or installed dependencies. Verify its contents and regeneration steps."))
+            if directory and name in BUILD_DIRS:
+                evidence = "Name suggests build output or installed dependencies. Verify its contents and regeneration steps."
             elif parent.name == ".cache" or (parent.name == "Caches" and parent.parent.name == "Library"):
-                self.review.add(Item(size, path, "Large item in a conventional cache location. Identify the owning app and check its supported cleanup options."))
-        elif not directory and size >= 100 * MIB and name.lower().endswith(ARCHIVES) and info.st_mtime < self.archive_cutoff:
-            self.review.add(Item(size, path, "Archive, installer, or disk image last modified more than 180 days ago. Verify that it is not the only copy or needed by a current task."))
+                evidence = "Large item in a conventional cache location. Identify the owning app and check its supported cleanup options."
+            elif not directory and name.lower().endswith(ARCHIVES) and info.st_mtime < self.archive_cutoff:
+                evidence = f"Archive, installer, or disk image last modified more than {self.archive_age_days} days ago. Verify that it is not the only copy or needed by a current task."
+            else:
+                return
+        else:
+            return
+        if self.is_tracked(path, directory):
+            self.counts["tracked candidates excluded"] += 1
+            return
+        if likely and self.tracked_verified and not shared:
+            self.regenerable.add(Item(size, path, evidence))
+            return
+        if not self.tracked_verified:
+            evidence += " Tracked status could not be verified."
+        if shared:
+            evidence += " Contains multiply linked content; measured size may not be recoverable."
+        self.review.add(Item(size, path, evidence))
 
 
 def human_size(size):
@@ -198,6 +229,30 @@ def print_ranking(title, ranking):
         print(f"\nShowing {len(ranking.items)} of {ranking.count} entries ranked by allocated size.")
 
 
+def report_data(root, system, total, scanner, capacity, git_note):
+    rankings = {}
+    for name in ("top_level", "directories", "files", "regenerable", "review"):
+        ranking = getattr(scanner, name)
+        rankings[name] = {"count": ranking.count,
+                          "items": [asdict(item) for item in sorted(ranking.items, reverse=True)]}
+    counts = {key: scanner.counts[key] for key in ("inspected", "symlinks skipped", "other filesystems skipped",
+              "duplicate hard links skipped", "hardlinked entries", "nested working trees", "tracked candidates excluded", "errors")}
+    return {
+        "scope": str(root), "system": system, "allocated_bytes": total,
+        "status": "partial" if scanner.counts["errors"] else "complete within the scan scope",
+        "capacity": [{"path": str(path), "capacity_bytes": stats.f_blocks * stats.f_frsize,
+                      "used_bytes": (stats.f_blocks - stats.f_bfree) * stats.f_frsize,
+                      "available_bytes": stats.f_bavail * stats.f_frsize} for path, stats in capacity],
+        "parameters": {"limit": scanner.limit, "min_candidate_mib": scanner.min_candidate_mib,
+                       "archive_age_days": scanner.archive_age_days},
+        "rankings": rankings, "counts": counts, "notes": scanner.notes,
+        "omitted_notes": max(0, counts["errors"] + counts["other filesystems skipped"] - len(scanner.notes)),
+        "git_coverage": git_note, "tracked_status_verified": scanner.tracked_verified,
+        "remaining_top_level_bytes": total - sum(item.size for item in scanner.top_level.items),
+        "limits": "Directory sizes overlap. Shared blocks, snapshots, and hard links can affect recoverable space.",
+    }
+
+
 def print_report(root, system, total, scanner, capacity, git_note):
     print("# Storage audit\n")
     print(f"- Scope · {'Mac startup data at ' if system else ''}{display_path(root)}")
@@ -207,6 +262,7 @@ def print_report(root, system, total, scanner, capacity, git_note):
     status = "partial" if scanner.counts["errors"] else "complete within the scan scope"
     print(f"- Measured · {human_size(total)} ({total:,} bytes allocated), {status}")
     print(f"- Entries inspected · {scanner.counts['inspected']:,}")
+    print(f"- Ranking limit · {scanner.limit}; large-item threshold · {scanner.min_candidate_mib} MiB; archive age · {scanner.archive_age_days} days")
     print_ranking("Largest entries at the scope root", scanner.top_level)
     displayed = sum(item.size for item in scanner.top_level.items)
     print(f"\nRemaining measured space, including the scope directory itself · {human_size(total - displayed)}")
@@ -219,8 +275,8 @@ def print_report(root, system, total, scanner, capacity, git_note):
         print(f"- {html.escape(git_note)}")
     if system:
         print("- Scanned startup data only. The startup system volume is shown for capacity. External and network volumes are excluded.")
-    print("- Allocated sizes describe the visible scan. Directory sizes overlap, and shared blocks, snapshots, or remaining hard links can affect recoverable space.")
-    for label in ("symlinks skipped", "other filesystems skipped", "duplicate hard links skipped", "errors"):
+    print("- Allocated sizes describe the visible scan. Directory sizes overlap, and shared blocks, snapshots, or remaining hard links can affect recoverable space. Multiply linked blocks are attributed to the first encountered file.")
+    for label in ("symlinks skipped", "other filesystems skipped", "duplicate hard links skipped", "tracked candidates excluded", "errors"):
         print(f"- {label.capitalize()} · {scanner.counts[label]:,}")
     if scanner.counts["nested working trees"]:
         print(f"- Nested Git working trees measured and excluded from suggestions · {scanner.counts['nested working trees']:,}")
@@ -236,22 +292,39 @@ def main():
     selection = parser.add_mutually_exclusive_group(required=True)
     selection.add_argument("--path", type=Path, metavar="DIRECTORY", help="audit a directory or repository")
     selection.add_argument("--system", action="store_true", help="audit accessible macOS startup data")
+    selection.add_argument("--repo", nargs="?", const=Path.cwd(), type=Path, metavar="DIRECTORY",
+                           help="resolve and audit a Git repository from this directory (default current directory)")
+    parser.add_argument("--limit", type=int, default=REPORT_LIMIT, help="maximum entries per ranking")
+    parser.add_argument("--min-candidate-mib", type=int, default=100, help="large review candidate threshold")
+    parser.add_argument("--archive-age-days", type=int, default=180, help="archive review age")
+    parser.add_argument("--format", choices=("markdown", "json"), default="markdown")
     args = parser.parse_args()
+    if args.limit < 1 or args.min_candidate_mib < 0 or args.archive_age_days < 0:
+        parser.error("limit must be positive; candidate threshold and age must be nonnegative")
     if args.system and sys.platform != "darwin":
         parser.error("--system requires macOS. Use --path for a directory audit.")
     try:
-        root = (SYSTEM_DATA if args.system else args.path.expanduser()).resolve(strict=True)
+        if args.repo is not None:
+            root = git_root(args.repo.expanduser().resolve(strict=True))
+            if root is None:
+                parser.error("--repo requires a Git working tree")
+        else:
+            root = (SYSTEM_DATA if args.system else args.path.expanduser()).resolve(strict=True)
         root_stat = root.stat()
         if not stat.S_ISDIR(root_stat.st_mode):
             parser.error(f"scope must be a directory: {root}")
         volumes = [Path("/"), root] if args.system else [root]
         capacity = [(path, os.statvfs(path)) for path in volumes]
-    except (OSError, RuntimeError) as error:
+    except (OSError, RuntimeError, subprocess.SubprocessError) as error:
         parser.error(str(error))
-    tracked, git_note = ([], "") if args.system else git_inventory(root)
-    scanner = Scanner(root, root_stat, tracked, system=args.system)
+    tracked, verified, git_note = ([], True, "Nested Git working trees are excluded from cleanup suggestions.") if args.system else git_inventory(root)
+    scanner = Scanner(root, root_stat, tracked, system=args.system, tracked_verified=verified,
+                      limit=args.limit, min_candidate_mib=args.min_candidate_mib, archive_age_days=args.archive_age_days)
     total = scanner.scan(root_stat)
-    print_report(root, args.system, total, scanner, capacity, git_note)
+    if args.format == "json":
+        print(json.dumps(report_data(root, args.system, total, scanner, capacity, git_note), indent=2))
+    else:
+        print_report(root, args.system, total, scanner, capacity, git_note)
     return int(bool(scanner.counts["errors"]))
 
 
