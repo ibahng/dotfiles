@@ -5,12 +5,28 @@ description: Use when asked to cascade a rename, harmonize a shared convention, 
 
 # Janitor
 
+## Purpose
+
+Inspect and maintain established artifacts, instructions, conventions, and their references. Repair verified defects and preserve established intent.
+
+## When to use
+
+Choose the route by what the user wants checked or changed. Use Workflow Janitor for orchestration even when a workflow has a skill entrypoint. Use Builder to create a new skill or guide or to design new workflow behavior.
+
+## Shared rules
+
+Load multiple routes only for distinct parts of the request and verify their combined effects. Audits and previews are read-only. Execute repairs only within the requested scope and use verified scripts for deterministic operations.
+
+Use the selected guide's Python command for repeatable discovery and structural checks. Commands require Python 3.9 or later and the sibling Builder scripts. Audit commands support a repository root, root-relative scope, and include and exclude globs. Quote globs to avoid shell expansion. They print JSON with exit zero for no findings, one for findings or incomplete coverage, and two for invalid input. Reference Scan matches are candidates needing classification. The guarded text edit helper previews by default and applies only explicit fingerprinted edits when instructed. Review skipped paths and distinguish static checks from semantic review and full format validation.
+
+## Routes
+
 - For a specific entity, identifier, or path that changed, read [Cascade](references/cascade.md).
 - For a shared rule that applies across multiple artifacts, read [Harmonize](references/harmonize.md).
-- For an existing skill's format, activation, or router references, read [Skill Janitor](references/skill-janitor.md).
+- For an existing skill's outline, instruction quality, activation, or router references, read [Skill Janitor](references/skill-janitor.md).
 - For an existing workflow's phase routing, handoffs, dependencies, or review gates, read [Workflow Janitor](references/workflow-janitor.md).
-- For drift between an existing `AGENTS.md` and the directory it governs, read [Agents Janitor](references/agents-janitor.md).
+- For an existing guide's outline, navigation, standards, or drift from the directory it governs, read [Agents Janitor](references/agents-janitor.md).
 
-Choose the route by what the user wants checked or changed. Use Workflow Janitor for orchestration even when a workflow has a `SKILL.md`. Load multiple routes only for distinct parts of the request and verify their combined effects. An audit or preview is read-only. Use `builder` to create a skill or an `AGENTS.md`, or to design new workflow behavior.
+## Output
 
-Use the selected guide's Python command for repeatable discovery and structural checks. Commands require Python 3.9 or later and the sibling Builder scripts. Pass `--root` and optionally a root-relative `--scope`, repeatable `--include` globs, and `--exclude` globs. Quote globs to keep the shell from expanding them. All commands print JSON without modifying files. Exit `0` means no findings, `1` means findings or an incomplete scan, and `2` means invalid input. For Reference Scan, matches are findings that need classification. Review skipped paths to understand coverage. These checks supplement semantic review and the full Agent Skills validator.
+Report the scope, findings, proposed or applied repairs, verification evidence, and unresolved work or coverage limitations.

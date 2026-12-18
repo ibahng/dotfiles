@@ -1,23 +1,39 @@
 # Harmonize
 
-Apply an established or newly specified convention to the current artifacts it governs. Use this for recurring changes such as standardizing headings, metadata, filenames, or document structure across eligible records.
+## Purpose
 
-## Inputs and scope
+Apply an established or newly specified convention to eligible current artifacts. Use this for recurring changes such as standardizing headings, metadata, filenames, fields, and document structure. Keep the authoritative rule and future generators aligned with the existing content.
 
-Identify the exact rule and its authority, the eligible artifacts, and the intended exceptions. Discover existing templates, generators, validators, or downstream consumers where relevant. Resolve conflicting rules or unspecified values before changing affected artifacts. Preserve historical records, intentional exceptions, and meaning outside the convention.
+## Inputs and prerequisites
+
+Identify the exact rule and its authority, eligible artifacts, scope, intended exceptions, and any templates, generators, validators, and downstream consumers. Resolve conflicting or unspecified values. Preserve historical material, intentional exceptions, and meaning outside the convention. Local checks and guarded text edits require Python 3.9 or later and the sibling Builder scripts.
 
 ## Procedure
 
-1. **Inventory the impact.** Search for eligible artifacts as well as the old pattern so the inventory includes missing or partly conforming structures. Distinguish conforming, convertible, exempt, and ambiguous cases.
-2. **Preview the conversion.** Define the smallest change for each recognizable old form. Check a representative artifact, a partially conforming one, and an exception. Preserve content, meaningful values and types, and unrelated formatting. Flag conflicting fields or missing values the rule does not specify. For an audit or preview, report drift and proposed corrections and stop here.
-3. **Apply a bounded change.** When the request establishes a new rule, update the authoritative source and applicable templates or generators before updating eligible artifacts. Regenerate derived outputs only where the task calls for it. Check affected links or consumers when changing names, anchors, or field keys. If work stops partway through, re-inventory the current state before resuming.
+### Inventory and define the conversion
 
-## Verification and result
+Search the eligible artifact set, including items without the old form, so missing or partly conforming structures are visible. Use [Reference Scan](../scripts/reference_scan.py) for known old patterns and the [Convention Check script](../scripts/convention_check.py) for exact rules. For example:
 
-Use `python3 "/path/to/janitor/scripts/reference_scan.py" --root "/path/to/repository" --term "Old pattern"` to discover existing forms. For an agreed exact convention, run `python3 "/path/to/janitor/scripts/convention_check.py" --root "/path/to/repository" --include "notes/*.md" --heading "## Next steps" --forbid "## Key Points"`. Repeat `--heading`, `--require`, or `--forbid` to add checks. Required headings are checked exactly once outside code fences. Required text and forbidden patterns apply to all text. `--regex` changes forbidden patterns to regular expressions. Review the eligible file set as well as textual matches so missing structures are detected.
+```sh
+python3 "/path/to/janitor/scripts/convention_check.py" --root "/path/to/repository" --include "notes/*.md" --heading "## Next steps" --forbid "## Key Points"
+```
 
-Re-scan the eligible set and run applicable format or consumer checks. Confirm that future outputs follow the same rule where a template or generator was changed. Check that a second application would produce no further changes. Report the applied convention, changed sources and artifacts, and any exceptions or unresolved cases.
+Repeat heading, required-text, and forbidden-pattern options as needed. The script checks heading occurrence counts outside fenced code. Use ordered, exact, and nonempty heading options to enforce section ordering, the complete outline, or content presence. Required and forbidden text checks include all text; regex is available for explicit forbidden patterns. The script reports eligible, conforming, nonconforming, and unreadable files.
 
-## Example
+For an exact heading rename, provide `--rename-heading` followed by the complete old and new heading. The script automatically classifies eligible documents as conforming, mechanically convertible, or ambiguous. It produces a fingerprinted edit plan for files with exactly one old heading and no new heading. Conflicting, duplicated, and missing headings need review. It leaves fenced examples untouched.
 
-If a team standardizes weekly updates on `## Next steps`, update the template and eligible updates. Flag an update that already contains both the old and new headings for review if merging them would change meaning.
+### Preview and apply
+
+For an audit or preview, report the findings and proposed conversions. Check representative conforming, partially conforming, and exempt artifacts and confirm that transformations preserve meaning and unrelated formatting.
+
+For an authorized change, update the authoritative rule and relevant templates or generators. Reuse the appropriate formatter, generator, or structured migration command when it already performs the exact conversion. For a heading conversion, save the Convention Check JSON report as a plan outside the target artifacts. Review the selected edit plan and use the [guarded text edit helper](../scripts/text_edits.py) with the repository root and the plan file as its specification. It accepts the generated edit plan directly. The default previews the diffs and checks all fingerprints and expected counts; use `--apply` after the conversion is authorized. If an artifact changed since planning, re-inventory it. For other confirmed literal transformations, use the same helper with explicit file paths, fingerprints, old and new strings and expected counts, or implement a reusable parser-based conversion where structure warrants one.
+
+Update affected paths, anchors, or consumers when names or fields change. Regenerate derived artifacts only where requested. Resolve ambiguous cases by examining their content and the applicable rule; do not invent unspecified values. If work stops partway through, re-inventory the current state before resuming.
+
+## Verification
+
+Re-run Convention Check against the full eligible set and run any relevant format or consumer checks. For a heading conversion, the second scan should yield no convertible files among the completed artifacts; review any ambiguous or exempt records. Confirm that future outputs follow the same rule after changing a generator or template. Verify changed scripts with isolated normal, conflict, and failure cases.
+
+## Output
+
+Report the convention, authority, scope, eligible and conforming counts, changed sources and artifacts, automated conversions, and remaining exceptions or unresolved cases. For an audit, include concrete proposed repairs and evidence.

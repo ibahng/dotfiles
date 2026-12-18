@@ -1,23 +1,43 @@
 # Cascade
 
-Propagate a rename to current references that point to the same entity. Use this when a document, project, identifier, path, or other named target changes and its consumers must follow.
+## Purpose
 
-## Inputs and scope
+Propagate an established rename to live references that identify the same entity. Cover documents, identifiers, paths, structured records, and connected systems within the requested scope. Preserve deliberate aliases, historical records, and unrelated uses unless the user explicitly includes them.
 
-Identify the old and new names or paths, the canonical target, and the scope of the change. Check whether aliases, display labels, and external systems are included. If the canonical target or destination is ambiguous, resolve it before changing the affected items. Preserve records that document past state, deliberate aliases, and unrelated uses of the same words unless the user includes them.
+## Inputs and prerequisites
+
+Identify the old and new names or paths, the canonical target, authorized scope, and relevant aliases, display labels, generated files, or external systems. Resolve consequential uncertainty about identity or destination before updating affected references. Inspect applicable guidance and existing changes. Local scanning and guarded text edits require Python 3.9 or later and the sibling Builder scripts.
 
 ## Procedure
 
-1. **Inventory the impact.** Find the canonical target and search the requested scope for confirmed references in paths, links, structured fields, text, configuration, or integrations. Use structured lookup where available. Check for naming collisions, including case-insensitive collisions, and identify references whose relative paths will change when the target moves.
-2. **Classify matches.** Use context or resolved targets to distinguish references to this entity from unrelated matches. Trace generated references to their source. Mark unresolved matches and inaccessible systems. For a preview, report the intended moves and updates and stop here.
-3. **Apply a bounded change.** Rename the target if the rename is still pending, then update confirmed references. Use a temporary unique name if the platform requires an intermediate step for a case-only rename. Avoid overwriting an existing destination. Use the relevant interface for authorized external changes and read back the resulting state. If an operation fails, stop dependent edits and inspect what landed before retrying.
+### Inventory the impact mechanically
 
-## Verification and result
+Run the [Reference Scan script](../scripts/reference_scan.py) with the resolved repository root and exact terms, before editing and again after the repair:
 
-Run `python3 "/path/to/janitor/scripts/reference_scan.py" --root "/path/to/repository" --term "Old name"` before editing and again afterward. Repeat `--term` for authorized variants. Use `--ignore-case` when appropriate or `--regex` for an explicit pattern. The report includes matching names, line numbers, and nearby text. Classify matches by meaning and account for skipped paths before claiming coverage. Connected systems still need their own authorized interfaces.
+```sh
+python3 "/path/to/janitor/scripts/reference_scan.py" --root "/path/to/repository" --term "Old name"
+```
 
-Confirm that the new identity resolves, affected links and structured fields are valid, and moved items still resolve their own relative references. Recheck the old name and account for remaining matches. Report the rename, updated locations or systems, and any unresolved or inaccessible references.
+Repeat the term option for known variants. Use case-insensitive matching or an explicit regex only when appropriate. Bound the scope with root-relative include and exclude options. The scanner enumerates matching path names, text lines and context, file fingerprints, skipped paths, and scan coverage. For a filesystem move, also supply `--old-path` and `--new-path` as repository-relative paths. It reports source and destination status, case-insensitive sibling collisions, and relative Markdown links affected by movement of their source or target, including suggested link destinations. Check incomplete or ambiguous findings and preserve any necessary link fragments or titles. For connected systems, use their structured search and relevant authorized interface.
 
-## Example
+### Classify and plan the repair
 
-If a team renames `Project Atlas` to `Atlas Initiative`, update live links and project fields that refer to that project. Preserve a reference to an unrelated atlas and the original wording of a historical transcript.
+Identify which occurrences refer to the canonical entity, which are generated or historical, which are unrelated, and which remain ambiguous. Trace generated references to their source. Confirm whether the move has already occurred and check collision findings before renaming. In a preview, report the concrete changes and unresolved references.
+
+Use the existing filesystem rename command for an explicitly authorized local move. For a case-only rename on a case-insensitive filesystem, use a verified unique intermediate name if needed. Keep shared edits under one owner and avoid overwriting existing destinations.
+
+For confirmed exact local text changes, use the [guarded text edit helper](../scripts/text_edits.py). Supply a JSON plan with a files list; each entry carries its repository-relative path, the SHA-256 fingerprint reported by Reference Scan, and one or more exact edits with old, new, and positive expected count. Use the literal edit kind for exact replacements and select sufficiently specific context when a file contains both relevant and unrelated occurrences. For example:
+
+```json
+{"files":[{"path":"<confirmed-file>","sha256":"<scan-fingerprint>","edits":[{"kind":"literal","old":"Project Atlas","new":"Atlas Initiative","count":1}]}]}
+```
+
+Run the helper with the resolved root and `--spec` pointing to the reviewed plan or standard input. The default is a diff preview. An authorized `--apply` verifies all file fingerprints and expected counts before making changes. It refuses stale or conflicting input. This performs exact local transformations without requiring the model to rewrite each file. Use structured update commands for records and external interfaces where suitable. If a move changes a selected file's path, inventory its new location before applying the plan. On partial failure, inspect the actual state and regenerate the remaining plan.
+
+## Verification
+
+Rerun Reference Scan for all old variants and account for remaining matches and skipped paths. Confirm that the new identity and destination resolve, affected links and structured fields are valid, and moved items' own relative references still work. Verify updated external records through their authorized interfaces. Check normal and conflict cases for modified helpers in isolated fixtures.
+
+## Output
+
+Report the old and new identities, selected scope, concrete changes and automated checks, remaining intentional mentions, unresolved references, and inaccessible systems. For an audit or preview, present the proposed moves and edits with their classifications and evidence.
