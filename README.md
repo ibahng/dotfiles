@@ -79,7 +79,6 @@ Verification uses `pass`, `fail`, `warn`, and `manual` statuses. Exit `0` means 
 | global-agents | `agents/GLOB_AGENTS.md` | `~/.agents/AGENTS.md` |
 | bin | `bin` | `~/bin` |
 | fastfetch | `apps/fastfetch/config.jsonc` | `~/.config/fastfetch/config.jsonc` |
-| dsh-tui-cordis-patch | `agents/dsh-tui/cordis.patch.yml` | `~/.dsh/profiles/dsh-tui/cordis.patch.yml` |
 
 <!-- links-table:end -->
 

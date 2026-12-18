@@ -74,11 +74,6 @@
       "name": "fastfetch",
       "source": "apps/fastfetch/config.jsonc",
       "destination": ".config/fastfetch/config.jsonc"
-    },
-    {
-      "name": "dsh-tui-cordis-patch",
-      "source": "agents/dsh-tui/cordis.patch.yml",
-      "destination": ".dsh/profiles/dsh-tui/cordis.patch.yml"
     }
   ],
   "app_managed": [
