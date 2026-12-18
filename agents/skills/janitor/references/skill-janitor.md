@@ -1,23 +1,100 @@
 # Skill Janitor
 
-Audit existing Agent Skills for structural drift, broken references, and unclear activation. In repair mode, correct defects whose intended behavior is established.
+## Purpose
 
-## Inputs and scope
+Bring existing Agent Skills into the same structural and quality standards used to create them with [Skill Builder](../../builder/references/skill-builder.md). Check the whole selected package: its intended job, activation, architecture, instructions, resources, and evidence of successful execution. In repair mode, reorganize existing material and supply missing instructions whose intent is supported by repository evidence or established user decisions.
 
-Identify the skill or collection, its canonical source, and its supported discovery roots. Audit the `SKILL.md` entrypoints and supporting resources described by Skill Builder. Default to read-only for an audit or review. Apply repairs when requested. For workflow sequencing and human review gates, use Workflow Janitor.
+An audit is read-only. Repair or migration requests authorize edits within the selected scope. Preserve behavior, prerequisites, permissions, and expected results. Use Skill Builder to design new capabilities, Workflow Janitor for workflow phases and review gates, and Cascade for a coordinated identity rename. Do not migrate other packages merely because a collection-wide scan reports their older outlines.
+
+## Inputs and prerequisites
+
+- Identify the canonical source, selected package or collection, target client when relevant, and whether the request is an audit or a repair. Inspect repository guidance and existing user changes first.
+- Read Skill Builder's layout, writing, and validation standards before evaluating a package. The shared outline definitions live in `agents/skills/builder/scripts/skill_builder.py`; the sibling Builder scripts must be available to the audit command.
+- Use the current skill, its callers, supporting scripts, verified commands, examples, and prior user decisions to establish intended behavior. Capture a representative request, a near miss, an edge case, and a successful result. Inspect available evidence before asking for a consequential missing decision.
+- Commands require Python 3.9 or later. A full Agent Skills validator and a target-client trace are optional additional checks; report their absence rather than claiming they ran.
 
 ## Procedure
 
-1. **Inventory packages and routes.** Identify discoverable `SKILL.md` entrypoints and the resources they load. Distinguish duplicate skill identities from multiple discovery paths to the same source. Flag any active route that points to an empty or unfinished procedure.
-2. **Check format and behavior.** Use `skills-ref validate <skill-directory>` when available or check the entrypoint against the Agent Skills format locally. Verify that `SKILL.md` starts with YAML containing a directory-matching `name` and a meaningful `description`, followed by a blank line and an H1. Check that instruction files under `references/` start with an H1 and omit YAML frontmatter. Resolve direct reference links from the skill root and check that the router explains when to load each procedure. Compare neighboring descriptions for overlap, using representative requests and near misses.
-3. **Repair established intent.** If requested, fix formatting or unambiguous links. Preserve activation scope, prerequisites, permissions, and outputs. Flag incomplete procedures, contested activation boundaries, or identity changes that require a coordinated rename. Use Skill Builder for substantive authoring and Cascade for a requested identity rename.
+### 1. Inventory and classify before editing
 
-## Verification and result
+Run the static audit on the actual package or collection directory:
 
-Run `python3 "/path/to/janitor/scripts/skill_audit.py" --root "/path/to/repository" --scope ".agents/skills"` to check packages, duplicate names, router resource links, and referenced procedure openings. Select the repository's actual skill directory. The command reuses Builder structural checks. Run `skills-ref validate` when available for full YAML conformance, and review activation and procedural behavior separately.
+```sh
+python3 "/path/to/janitor/scripts/skill_audit.py" --root "/path/to/repository" --scope "agents/skills/<skill>"
+```
 
-Recheck affected entrypoints, router branches, and resource links. Test an ordinary request and a near miss when activation is affected. Check changed commands or scripts using isolated inputs where appropriate. Report findings and repairs by path, including which checks were static and which ran in the target client.
+Use root-relative `--include` and `--exclude` globs to bound discovery. Select a directory containing `SKILL.md`, not just its references directory. Exclude workflow packages from this audit and use Workflow Janitor for their different phase outlines. Review skipped paths and the reported `skill_files` inventory before claiming coverage.
 
-## Example
+The script infers a router from reference Markdown files, direct `references/` links, or a Routes heading; otherwise it infers a flat skill. This is evidence, not a final architecture decision. A leftover reference can make a flat skill look like a router, and a damaged router may have lost its links. Inspect the intended job and override with `--layout flat` or `--layout router` for an ambiguous single-package audit.
 
-A support skill points to `references/triage.md`, but the procedure moved to `references/incident-triage.md`. Verify that the target is the same procedure, repair the link if requested, and check that triage requests still select it. If the new file performs a different job, report the routing gap for authoring.
+Classify Markdown under `references/` as procedures or supporting documents. Procedures follow the reference outline; schemas, source material, and other supporting documents need not. Confirm that apparently unlinked files are obsolete or indirectly used before moving, linking, or deleting them. Distinguish duplicated skill identities from multiple discovery paths to the same canonical source. Preserve scripts and assets used by the procedure.
+
+### 2. Apply the appropriate outline
+
+Use exactly these H2 sections, in this order. Use H3 headings for subdivisions. Keep one H1; only `SKILL.md` has activation frontmatter.
+
+| File type | Required sections |
+| --- | --- |
+| Flat `SKILL.md` | Purpose; Inputs and prerequisites; Procedure; Verification; Output |
+| Router `SKILL.md` | Purpose; When to use; Shared rules; Routes; Output |
+| Reference procedure | Purpose; Inputs and prerequisites; Procedure; Verification; Output |
+
+These are local authoring standards shared with Builder, not universal Agent Skills requirements. The script imports Builder's outline definitions and reports missing, duplicated, unexpected, out-of-order, and empty sections. It also checks openings, names, direct router links, and filesystem references throughout the package Markdown. Review the path audit described below. Use Reference Scan for known obsolete names or paths when migration evidence calls for it.
+
+### 3. Find and resolve obsolete filesystem references
+
+The audit searches Markdown links and link definitions, images, inline code, prose, and fenced command examples for paths. It recognizes slash-delimited paths, common standalone filenames and extensions, quoted filenames with other extensions, quoted paths with spaces, and shell-escaped spaces. It tests concrete paths using filesystem metadata without running commands or reading their targets. Markdown links resolve relative to the document; other mentions are tested relative to the skill directory, the document directory, and the repository root, or at their absolute or home-relative location.
+
+Review the grouped findings with source line and column, original destination, tested locations, and status. A broken Markdown link is a direct defect. A missing path in prose or code is a candidate because the file could be an input supplied later, a generated output, a fixture, or a path relative to another working directory. The separate path review lists ambiguous matches, placeholders, globs, shell variables, and other paths that cannot be resolved reliably. Path checks are summarized by status. A successful existence check does not establish that the target is the correct resource or that the intended working directory was used. The scanner cannot reliably identify arbitrary extensionless filenames, dynamically constructed paths, every Markdown syntax, or all examples. URLs and heading anchors require separate checks where relevant.
+
+For a repair, investigate each missing path using the current repository layout, callers, and available migration history. If the resource moved, update the instruction to its verified replacement. If it was intentionally deleted and no longer serves the procedure, remove the obsolete dependency and rewrite or remove the corresponding action so the skill works independently of it. Update related route links, prerequisites, commands, verification steps, and expected outputs as needed. When the required behavior still needs that resource, find a supported way to accomplish it using the current system or report the missing prerequisite. Preserve intentional runtime inputs, outputs, examples, and historical references where applicable. Do not discard an operational requirement just because its old path is missing.
+
+### 4. Review the content under each section
+
+For flat skills and reference procedures:
+
+- **Purpose:** State the concrete job, intended result, and boundaries. A flat skill's description supplies activation; a reference relies on the parent router and should not invent independent invocation behavior.
+- **Inputs and prerequisites:** Identify required information, environment, tools, permissions, and dependencies. Explain how to obtain missing inputs or when work must stop. Verify paths and commands against current evidence.
+- **Procedure:** Give executable actions, decision criteria, and ordering where sequence matters. Put gotchas before the affected action. Cover meaningful branches, partial failures, and recovery where relevant. Separate routine steps from decisions that require judgment.
+- **Verification:** Define concrete checks for the result, including a normal case and an applicable failure or edge case. Distinguish static inspection from execution. Keep generated verification artifacts outside the package unless they are intended fixtures.
+- **Output:** State deliverables, their location or shape when important, and what findings, limitations, or unresolved work to report.
+
+For router entrypoints:
+
+- **Purpose:** Define the common domain and outcomes without duplicating every routed procedure.
+- **When to use:** Explain activation, exclusions, and distinguishing cues relative to neighboring skills. Keep this consistent with the frontmatter description.
+- **Shared rules:** Hold requirements that apply across routes, including common prerequisites, permissions, and failure handling where relevant. Move route-specific details to their procedures.
+- **Routes:** Link each procedure directly and say exactly when to load it. Explain precedence or combined use when requests overlap. Check that each route leads to a complete procedure, and that procedures rely only on context supplied by the router or their own inputs.
+- **Output:** Define common reporting expectations; leave route-specific artifacts in their procedures.
+
+Check both kinds for contradictions, vague directions, duplicated instructions, unsupported claims, stale dependencies, and unnecessary context. Read relevant scripts to verify that their documented inputs, side effects, errors, and outputs match their behavior. A nonempty section is not proof of useful content. Do not treat placeholders such as TODO as completed instructions.
+
+### 5. Audit automation coverage
+
+Apply Skill Builder's repeatable-work requirement to every existing procedure and supporting command. Identify discovery, filtering, parsing, generation, formatting, transformations, file operations, validation, and objective verification that the model currently performs manually or reimplements on each invocation. Read existing helpers and shared commands to identify what is already automated, what can be extended or reused, and what still requires contextual judgment. Treat missing practical automation as a finding even when the skill's Markdown is structurally valid.
+
+In repair mode, implement or extend the appropriate tested helper for deterministic work within the authorized scope. Replace repetitive instructions with the invocation, explicit inputs, expected output, and handling of errors or uncertain results. Reuse existing commands and templates when sufficient. Keep authorization decisions and interpretation of ambiguous evidence in the model. Verify the helper's normal and failure behavior and preserve the existing skill's purpose, prerequisites, permissions, and outputs. For an audit, report concrete automation opportunities and explain any meaningful repeatable work that cannot practically be scripted.
+
+### 6. Repair against established intent
+
+For an audit, report the proposed changes without writing. For an authorized repair, map existing material into the correct sections before adding prose; preserve useful examples as H3 subsections. For a flat-to-router or router-to-flat migration, account for every existing mode and every moved instruction, and update affected resource links.
+
+Add missing section content from the verified behavior and established requirements. Use `None required.` only after determining that the section genuinely does not apply; do not use it to hide uncertainty, unfinished work, or a missing core procedure. Ask about consequential unresolved behavior through the session's available interface. Reuse decisions already supplied and continue independent repairs while awaiting missing information.
+
+Use Builder's structured section renderer to generate the standard headings, then make a targeted edit to the existing file; the creation command intentionally refuses to overwrite differing files. Do not mechanically append empty headings or fabricate procedure content. If a repair requires a new capability or a contested activation boundary, use Skill Builder to establish that design, then resume the audit. Record unresolved findings rather than silently changing the job.
+
+## Verification
+
+Rerun the audit over the changed package and review every remaining finding and unresolved path candidate. Search for confirmed obsolete path variants and check that revised instructions work without the removed dependencies. Check the classified entrypoint and every procedure against the selected outline. Supporting documents can retain their own format when their role is confirmed; account for those findings or exclude their exact paths on the final scan, reporting the exclusion. Retain exclusions for deliberate supporting documents, not broken procedures.
+
+Use Builder's `--check` for targeted verification with `kind`, `name`, `skills_dir`, and the explicit entrypoint `layout`; references instead use `kind: reference` and their filename stem. Run `skills-ref validate <skill-directory>` when available for full YAML conformance. Check syntax and exercise normal and failure cases for changed scripts with isolated inputs. Confirm that deterministic operations and objective checks identified during the automation review are handled by tested helpers or existing commands, and account for any remaining manual work. Review the diff to confirm preserved permissions, prerequisites, outputs, and unrelated user work.
+
+Evaluate activation with a representative request, indirect phrasing, and a near miss. Check the actual result with a representative task and an applicable edge case. Use a clean target-client session and its loading trace when available to verify discovery and route selection. Otherwise label activation and routing review as static. Scale execution to the change; do not run side-effecting procedures merely to validate headings.
+
+The audit command is always read-only and prints JSON. Exit `0` means its static checks found no defects, `1` means findings or an incomplete scan, and `2` means invalid input. A clean static report alone does not establish content quality or successful runtime behavior.
+
+## Output
+
+Report the selected scope, mode, and each file's confirmed role. Summarize structural findings, content-quality findings, automation opportunities or completed script improvements, and repairs by path. Explain how missing sections were filled, and account for meaningful instructions moved during restructuring.
+
+State which static checks, script executions, activation checks, and output checks actually ran. List remaining ambiguities, skipped or excluded resources, supporting-document exceptions, and unverified runtime behavior. For an audit, provide actionable proposed repairs. For a repair, report the resulting behavior and remaining work without claiming that all existing skills were migrated.

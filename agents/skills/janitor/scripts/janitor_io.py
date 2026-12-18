@@ -23,6 +23,7 @@ class Report:
         self.scanned = 0
         self.chains = []
         self.directories = []
+        self.details = {}
 
     def finding(self, path, message, **details):
         self.findings.append({"path": str(path.relative_to(self.root)), "message": message, **details})
@@ -66,7 +67,7 @@ class Report:
             if path.stat().st_size > 2 * 1024 * 1024:
                 self.skipped.append({"path": str(path.relative_to(self.root)), "reason": "file exceeds 2 MiB"})
                 return None
-            text = path.read_text(encoding="utf-8")
+            text = path.read_bytes().decode("utf-8")
             if "\0" in text:
                 raise ValueError("binary content")
             self.scanned += 1
@@ -76,7 +77,7 @@ class Report:
             return None
 
     def output(self):
-        print(json.dumps({"root": str(self.root), "files_scanned": self.scanned, "findings": self.findings, "guidance_chains": self.chains, "skipped": self.skipped}, indent=2, ensure_ascii=True))
+        print(json.dumps({"root": str(self.root), "files_scanned": self.scanned, "findings": self.findings, "guidance_chains": self.chains, "skipped": self.skipped, **self.details}, indent=2, ensure_ascii=True))
 
 
 def matches(path, patterns):

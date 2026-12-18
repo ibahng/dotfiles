@@ -8,8 +8,96 @@ sys.dont_write_bytecode = True
 
 from builder_io import (
     BuildError, Changes, command, inside, lines, links_to, markdown_targets,
-    require_text, single_line, slug,
+    require_text, single_line, slug, prose_lines,
 )
+
+
+# These outlines are local authoring conventions, not Agent Skills format rules.
+OUTLINES = {
+    "flat": ("Purpose", "Inputs and prerequisites", "Procedure", "Verification", "Output"),
+    "router": ("Purpose", "When to use", "Shared rules", "Routes", "Output"),
+    "reference": ("Purpose", "Inputs and prerequisites", "Procedure", "Verification", "Output"),
+}
+
+
+def outline_kind(spec):
+    if spec.get("kind", "skill") == "reference":
+        if "layout" in spec:
+            raise BuildError("References have their own outline; omit layout")
+        return "reference"
+    layout = spec.get("layout")
+    if layout not in ("flat", "router"):
+        raise BuildError("Skill entries require layout: flat or router")
+    return layout
+
+
+def outline_issues(text, layout):
+    """Return all mechanically testable outline defects for Builder and Janitor."""
+    headings = [(index, line.rstrip()) for index, line in prose_lines(text)
+                if re.match(r"^#{1,2}\s", line)]
+    expected = ["## " + title for title in OUTLINES[layout]]
+    issues = []
+    h1s = [heading for _, heading in headings if heading.startswith("# ")]
+    actual = [heading for _, heading in headings if heading.startswith("## ")]
+    if len(h1s) != 1 or not headings or not headings[0][1].startswith("# "):
+        issues.append({"message": "Expected exactly one H1 before the required sections"})
+    for heading in expected:
+        count = actual.count(heading)
+        if count == 0:
+            issues.append({"message": "Missing required section", "section": heading[3:]})
+        elif count > 1:
+            issues.append({"message": "Duplicate required section", "section": heading[3:]})
+    for heading in dict.fromkeys(actual):
+        if heading not in expected:
+            issues.append({"message": "Unexpected H2 section; move its content into the standard outline", "section": heading[3:]})
+    if sorted(actual) == sorted(expected) and actual != expected:
+        issues.append({"message": "Sections are out of order", "expected": list(OUTLINES[layout])})
+    all_lines = text.splitlines()
+    for position, (start, heading) in enumerate(headings):
+        if not heading.startswith("## "):
+            continue
+        stop = headings[position + 1][0] if position + 1 < len(headings) else len(all_lines)
+        content = "\n".join(all_lines[start + 1:stop]).strip()
+        if not content:
+            issues.append({"message": "Empty section; supply content or explicitly state None required.",
+                           "section": heading[3:], "line": start + 1})
+    routes = [link for link in markdown_targets(text) if link.startswith("references/")]
+    if layout == "flat" and routes:
+        issues.append({"message": "Flat skills cannot route to references; use layout: router"})
+    if layout == "router":
+        route_links = []
+        for position, (start, heading) in enumerate(headings):
+            if heading == "## Routes":
+                stop = headings[position + 1][0] if position + 1 < len(headings) else len(all_lines)
+                route_links.extend(link for link in markdown_targets("\n".join(all_lines[start + 1:stop]))
+                                   if link.startswith("references/"))
+        if not route_links:
+            issues.append({"message": "Routes must contain a direct references/ link; review its loading condition"})
+    return issues
+
+
+def check_outline(text, layout):
+    issues = outline_issues(text, layout)
+    if issues:
+        raise BuildError("; ".join(issue["message"] + (": " + issue["section"] if "section" in issue else "")
+                                   for issue in issues))
+
+
+def render_sections(spec, layout):
+    if "body" in spec:
+        raise BuildError("Use sections instead of body so the script owns the outline")
+    sections = spec.get("sections")
+    if not isinstance(sections, dict) or set(sections) != set(OUTLINES[layout]):
+        raise BuildError(f"sections must contain exactly: {', '.join(OUTLINES[layout])}")
+    rendered = []
+    for title in OUTLINES[layout]:
+        content = sections[title]
+        if not isinstance(content, str) or not content.strip():
+            raise BuildError(f"Section {title} needs content or an explicit None required")
+        rendered.append(f"## {title}\n\n{content.strip()}")
+    body = "\n\n".join(rendered)
+    check_outline(render_reference(spec.get("title"), body), layout)
+    return body
 
 
 def render_skill(name, description, title, body):
@@ -75,18 +163,22 @@ def select(root, spec):
 
 def build(root, spec):
     kind, package, path = select(root, spec)
+    layout = outline_kind(spec)
+    body = render_sections(spec, layout)
     plan = Changes(root)
     if kind == "reference":
         entrypoint = package / "SKILL.md"
         router = check_entry(entrypoint)
-        plan.file(path, render_reference(spec.get("title"), spec.get("body")))
+        plan.file(path, render_reference(spec.get("title"), body))
         if not links_to(router, entrypoint, path):
             print(f"Router action needed: link to references/{path.name} from {entrypoint} and state when to read it.")
     else:
-        plan.file(path, render_skill(package.name, spec.get("description"), spec.get("title"), spec.get("body")))
+        plan.file(path, render_skill(package.name, spec.get("description"), spec.get("title"), body))
         for directory in lines(spec.get("resources", []), "resources"):
             if directory not in ("references", "scripts", "assets"):
                 raise BuildError(f"Unknown resource directory: {directory}")
+            if layout == "flat" and directory == "references":
+                raise BuildError("Flat skills cannot request a references directory")
             plan.directory(inside(root, str((package / directory).relative_to(root))))
     return plan
 
@@ -94,7 +186,9 @@ def build(root, spec):
 def check(root, spec):
     kind, package, path = select(root, spec)
     entrypoint = package / "SKILL.md"
+    layout = outline_kind(spec)
     body = check_entry(entrypoint)
+    check_outline(check_reference(path) if kind == "reference" else body, layout)
     if kind == "reference" and not links_to(body, entrypoint, path):
         raise BuildError(f"Missing router link to {path}")
     if kind == "reference":
