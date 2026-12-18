@@ -17,6 +17,18 @@ return {
   config = function(_, opts)
     require("toggleterm").setup(opts)
 
+    -- Forward OSC 9 desktop notifications to the host terminal.
+    vim.api.nvim_create_autocmd("TermRequest", {
+      group = vim.api.nvim_create_augroup("TerminalNotifications", { clear = true }),
+      callback = function(ev)
+        local sequence = ev.data.sequence
+        if sequence:match("^\027%]9;") then
+          io.stderr:write(sequence .. "\027\\")
+          io.stderr:flush()
+        end
+      end,
+    })
+
     -- Support floating window footer (bottom-left indicator)
     local ui = require("toggleterm.ui")
     local orig_get_float_config = ui._get_float_config
