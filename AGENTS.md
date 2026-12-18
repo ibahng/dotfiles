@@ -3,7 +3,6 @@
 ## Navigation
 
 - This repository is the canonical source for personal macOS configuration and reusable command-line tools. Configurations are deployed to application paths through symlinks.
-- Use the linked subsystem guidance below to locate configuration, tools, and checks for the task.
 - Reusable skills live in agents/skills/ and are exposed through ~/.agents.
 - [.agents/skills/dotfiles/](.agents/skills/dotfiles/SKILL.md) handles symlink deployment and tool onboarding for this checkout.
 - [.agents/skills/desktop/](.agents/skills/desktop/SKILL.md) handles desktop service troubleshooting.
@@ -21,3 +20,7 @@
 - [terminal/AGENTS.md](terminal/AGENTS.md) — Owns Kitty, Neovim, and Tmux configuration.
 
 - [wm/AGENTS.md](wm/AGENTS.md) — Owns window management, hotkey configuration, desktop automation, and status widgets.
+
+## Standards
+
+- Use the linked subsystem guidance below to locate configuration, tools, and checks for the task.

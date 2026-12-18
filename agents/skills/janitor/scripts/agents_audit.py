@@ -3,8 +3,9 @@
 import sys
 
 sys.dont_write_bytecode = True
-from janitor_io import local_target, markdown_targets, run
-from agents_builder import check_agents
+from janitor_io import run
+from agents_builder import SECTIONS, agents_issues
+from path_audit import audit_paths
 
 
 def audit(report, scope, args):
@@ -24,14 +25,10 @@ def audit(report, scope, args):
             parent = parent.parent
         # Chains are evidence for the agent even when no defect is found.
         report.chains.append({"path": str(path.relative_to(report.root)), "guidance": list(reversed(chain))})
-        try:
-            check_agents(report.root, str(path.parent.relative_to(report.root)))
-        except (OSError, ValueError) as error:
-            report.finding(path, str(error))
-        for destination in markdown_targets(text):
-            target = local_target(path, destination, report.root)
-            if target is not None and not target.exists():
-                report.finding(path, "Broken local link", destination=destination)
+        for issue in agents_issues(report.root, path, text):
+            report.finding(path, **issue)
+        audit_paths(report, path, path.parent, text, "agents")
+    report.details["expected_sections"] = list(SECTIONS)
 
 
 def configure(parser):

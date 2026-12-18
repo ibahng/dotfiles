@@ -1,50 +1,64 @@
 # Agents Builder
 
-Create or revise an `AGENTS.md` that tells contributors where work belongs and which rules apply. Use the directory's role to decide how much navigation and standards guidance it needs.
+## Purpose
 
-## Inputs and scope
+Create or revise repository guidance that tells contributors where work belongs and which rules apply. Use a consistent two-section format and connect subsystem guidance to its nearest parent. Choose the depth of guidance according to the directory's role and the decisions contributors face.
 
-Identify the repository root, target directory, and kinds of changes the file should guide. Before planning changes, read applicable `AGENTS.md` files from the repository root through each affected directory and any existing local guidance. Recheck guidance when the scope expands or those instructions change. Inspect the target's immediate children, representative files, build or test configuration, and documented contracts. Use the current layout and explicit requirements as evidence. Ask the user about unresolved placement or policy decisions before writing those rules.
+## Inputs and prerequisites
 
-## Choose the balance
+Identify the repository root, target directory, kinds of changes the guide will govern, and whether the file already exists. Before planning changes, read applicable ancestor guidance and existing local guidance. Inspect immediate children, representative files, build or test configuration, and documented contracts. Ground placement, rules, and verification commands in the current layout and explicit requirements. Resolve consequential policy decisions with the user.
+
+The Builder command requires Python 3.9 or later and the shared Builder scripts. A non-root guide requires root guidance and a one-line summary describing what the subsystem owns.
+
+## Procedure
+
+### Determine the scope of guidance
 
 | Directory role | Guidance to write |
 | --- | --- |
-| Repository root | Map the main components, explain where new work belongs, and include the few rules and checks that apply throughout the repository. |
-| Subsystem with distinct children | Explain how to choose among the children and record constraints that they share. Point to more specific instructions where the choice matters. |
-| Directory that owns implementation | Capture local syntax, architecture, file placement, and verification details that a contributor needs for the work there. Include navigation when it helps locate an entrypoint or companion file. |
+| Repository root | Map the main components, explain where new work belongs, and identify rules and checks that apply throughout the repository. |
+| Subsystem with distinct children | Explain how to choose among children and record constraints they share. Link more specific guidance where it matters. |
+| Directory that owns implementation | Capture local syntax, architecture, file placement, exceptions, and verification details. Include useful entrypoints or companion files. |
 
-A directory can have more than one role. Choose the balance by the decisions contributors face there, regardless of depth. Add a local file where contributors need guidance beyond the parent. A directory already covered by the parent can inherit it.
+A directory may have multiple roles. Add a local guide where contributors need guidance beyond the parent. Other directories can inherit guidance. Keep the separately maintained global guidance for shared conventions and preferences.
 
-## Write the file
+### Write the standard sections
 
-1. Use the exact filename `AGENTS.md`. Start with an H1 and write plain Markdown. Use `## Navigation` and `## Standards` as the section names. Include each section only when it adds guidance. Shared global guidance lives in the global `AGENTS.md` file, not in generated files.
-2. Under **Navigation**, give each distinct component, destination, or responsibility its own bullet. Keep a component's description with its path, and split independently described components into separate bullets. A supporting link within the same point can stay with it. Cover immediate children or key entrypoints that help readers choose the next step. At the repository root, include the shared guidance-reading rule under Standards so it covers planning, creation, edits, moves, and deletion, with guidance rechecked when scope or instructions change.
-3. Under **Standards**, record the scope, local rules, known exceptions, and checks that apply. Verify commands and the directory to run them from. Link to detailed shared contracts with relative paths and surface the constraints needed before editing. Repository-specific rules follow. Preserve inherited guidance and make any supported local exception explicit.
-4. Keep each prose paragraph or list item on one source line. When revising a file, preserve existing valid requirements and user edits. Surface contradictory instructions or a decision about a new requirement for the user.
+Every repository guide uses the exact filename `AGENTS.md`, one H1, then both H2 headings in this order.
 
-## Run the command
+| Section | Required information |
+| --- | --- |
+| Navigation | Where work belongs, what each component or destination does, and links to key entrypoints and nearest child guides. |
+| Standards | Applicable repository or local rules, constraints, exceptions, and verification commands. |
 
-For a new file, run `python3 "/path/to/builder/scripts/agents_builder.py" --root "/path/to/repository" --spec agents.json`. The spec takes `directory` relative to the root (`.` for the root), `title`, and optional `navigation` and `standards` lists. For a subsystem, include a one-line `summary` describing what the subsystem owns.
+Use one complete bullet per source line. Keep a path with its description, split independently described components into separate bullets, and use relative links to referenced files or directories when applicable. Verify commands and the directory to run them from. Preserve requirements inherited from ancestors and make supported exceptions explicit. Avoid duplicating shared rules unless the repository needs an explicit local requirement. For a section that does not apply, use the single plain-text line `None required.` At least one section must contain actual guidance. The shared renderer handles headings, bullet formatting, order, and the marker consistently.
 
-Supply one distinct navigation point per `navigation` array entry. The script renders each entry as one bullet. Review the entries for combined responsibilities before running it and check the rendered bullets afterward.
+### Create or revise guidance
+
+For a new file, run:
+
+```sh
+python3 "/path/to/builder/scripts/agents_builder.py" --root "/path/to/repository" --spec agents.json
+```
+
+Provide the repository-relative `directory` (a dot denotes the root), `title`, optional `navigation` and `standards` lists, and a one-line `summary` for a subsystem. An omitted or empty list, or a list containing only the explicit marker, renders as `None required.` Supply substantive content for at least one section. The script supplies the format and refuses a mixture of the marker and guidance.
+
+For example, a rendering subsystem might use the following input:
 
 ```json
 {"directory":"src/rendering/2d","title":"2D rendering","summary":"Owns the 2D rendering implementation and its local conventions.","standards":["Keep renderer inputs compatible with the shared interface."]}
 ```
 
-The command previews a link to the new `AGENTS.md`, with its subsystem summary, in the nearest parent `AGENTS.md`. If the immediate parent directory inherits its guidance, walk up to the first directory with a guide. The root is the fallback and is required for local creation. An ancestor guide created in the same repository initializer run counts as a parent. Use `--apply` to create the file and add the parent link if it is missing. Existing links elsewhere are preserved. For a revision, edit the existing file in place and use `--check` with `directory` to validate its structure and parent link.
+The command previews the file creation and a link with the summary in the nearest existing or planned parent's Navigation section. It walks up through directories that inherit guidance. It replaces a Navigation marker when adding a child link, and supplies a missing Standards marker on a legacy parent being linked. Existing links and instructions are preserved. Review the preview and use `--apply` for authorized creation. A differing existing target is rejected, so revise an existing guide through a targeted edit and check the result.
 
-When inserting a guide above existing subsystem guides, include navigation links to the guides that now inherit from it. Verify those child guides against their new parent. When aligning an older repository to this convention, confirm its parent links before removing redundant links higher in the tree.
+When inserting a guide above existing subsystem guides, include navigation links to its newly nearest children and verify their new parent relationships. Confirm the nearest parent links before removing redundant links from higher ancestors.
 
-The shared global guidance also sets the default for plan requests. Present the complete plan in the conversation in plain English, with specific technical changes where they help. Use technical jargon only when requested.
+## Verification
 
-## Verification and result
+Use the same command with `--check` and a specification containing the `directory` to check the existing file. It validates the title, exact headings and order, one-line bullets, the inapplicable-section marker, direct local Markdown links, and the nearest parent's Navigation link. Agents Janitor uses the same outline and parent-link checks and also scans general path mentions across repository guidance.
 
-Resolve referenced paths and verify documented commands against the project. Read the resulting guidance together with its ancestors. Walk through where a new file would go and what rule and check would apply to it. Report the file's path, what it governs, and any unresolved rule or unverified command.
+Confirm the documented paths and commands against the live project. Read the guidance alongside its ancestors. Walk through a representative new file placement and the applicable rule and verification command. For new script behavior, check a normal case and a failure case in an isolated directory. Resolve contradictory guidance or unverified commands before claiming successful alignment.
 
-## Examples
+## Output
 
-- A root file routes contributors to `src/`, `tests/`, and `tools/` and records a repository-wide check.
-- An intermediate `rendering/AGENTS.md` explains the split between `2d/`, `3d/`, and `shared/` and states the interface common to both renderers.
-- A local `rendering/2d/AGENTS.md` describes where to add a renderer, links to its syntax contract, and names its verification command. It uses a standards-heavy layout when the parent already handles navigation.
+Report the guide's path, scope, and any parent navigation updates. Summarize the created or revised content and checks run. Identify unresolved rules, missing resources, or commands that could not be verified.

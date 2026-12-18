@@ -15,7 +15,7 @@
 ## Standards
 
 - Follow the main.* module layout and existing lazy.nvim specification format. Put a change in the module that owns the behavior.
-- Keep general editor mappings in core/keymaps.lua and plugin-specific behavior with its plugin specification. Inspect shared LSP attachment mappings when changing language-tooling behavior.
+- Keep general editor mappings in [lua/main/core/keymaps.lua](lua/main/core/keymaps.lua) and plugin-specific behavior with its plugin specification. Inspect shared LSP attachment mappings when changing language-tooling behavior.
 - Coordinate server configuration, Mason setup, and after/lsp/ overrides when changing language tooling. Check which layer supplies the effective setting.
 - Change lazy-lock.json as part of an intentional plugin revision update and review the resulting package changes.
 - Run `luac -p <changed-file>` for Lua syntax checks. Use a separate Neovim session for runtime verification and account for lazy.nvim bootstrapping or plugin setup before launching it.

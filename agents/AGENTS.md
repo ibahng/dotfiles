@@ -13,5 +13,5 @@
 ## Standards
 
 - Keep reusable skills here and project-specific skills in the target project. The home `~/.agents/` directory exposes this directory's skills.
-- Keep entrypoint names aligned with folder names. Use frontmatter in SKILL.md and plain Markdown titles in routed references. Put repeatable helpers under scripts/ and output templates under assets/.
+- Keep entrypoint names aligned with folder names. Use frontmatter in `<skill>/SKILL.md` and plain Markdown titles in routed references. Put repeatable helpers under `<skill>/scripts/` and output templates under `<skill>/assets/`.
 - Keep procedures agent-neutral. Verify changed commands with isolated inputs and use the Builder or Janitor checks for affected packages.
