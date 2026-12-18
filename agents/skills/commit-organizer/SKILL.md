@@ -5,25 +5,58 @@ description: "Turn accumulated Git changes into a reviewable sequence of local c
 
 # Commit Organizer
 
-## Review and propose
+## Purpose
 
-1. Identify the intended checkout, branch, and current commit. Read applicable AGENTS.md files for affected paths and inspect the repository's commit conventions. Work within one checkout at a time.
-2. Run the inventory command below, then inspect the staged and unstaged diffs and relevant untracked files. Include existing staged changes in the proposed grouping while preserving the current staging during review. Inspect new files individually. For reorganizations, pair old and new paths by content and report moves together. Check the active branch and flag unfinished Git operations or unresolved conflicts.
-3. Group changes by purpose. Keep behavior, tests, and closely related documentation together across subsystems. Order commits so prerequisites come first. Include a suggested message and the files or specific parts of files for each group. Account for all changes by assigning them to a group, listing them for exclusion, or flagging them for review. Treat credentials, local state, generated files, and binaries according to repository guidance and inspect unfamiliar paths before proposing them.
-4. Keep every proposed commit strictly under 2 GiB. Sum the reported `bytes` for each group; if a purpose-based group exceeds 1.8 GiB (leaving headroom for Git metadata and pack overhead), automatically partition it into ordered sub-commits (such as `part 1/N`, `part 2/N`, or logical sub-areas within that task) so each commit stays under 2 GiB. Flag any single file listed in `oversized_2gib` (cannot fit in a < 2 GiB commit) or `oversized_100mib` (common Git host single-file limit without Git LFS) for review, exclusion, or LFS instead of committing it silently.
-5. Present the proposed commits and wait for the user's go-ahead on that plan. Keep the preview read-only even when the initial request asks to make commits. For overlapping changes in one file, propose a split only if it can be staged and verified cleanly. Surface inseparable changes for review.
+Organize accumulated Git changes into focused, ordered local commits. Present the concrete plan and obtain the user's approval before changing the index or creating commits. Preserve working files and existing user work during planning and execution.
 
-## Apply an approved plan
+## Inputs and prerequisites
 
-1. Run the inventory command again and compare its fingerprint with the preview. Recheck the branch, current commit, staged changes, and planned content before applying each group. If they changed materially, show the revised plan and get approval. Resolve unfinished Git operations or conflicts with the user before proceeding.
-2. Stage only the changes approved for the next commit. If the existing staging needs rearranging, preserve a recoverable copy of its staged diff, including binary changes, before making adjustments. Avoid broad staging commands. Use explicit paths for whole-file changes (or `git add --pathspec-from-file=- --pathspec-file-nul` when staging large file sets to avoid argument-length limits) and stage reviewed patches for partial changes. Leave working files intact.
-3. Inspect the staged diff before each commit and confirm it includes precisely the approved group. Run applicable checks and let normal Git hooks run. If a check requires an isolated view of the commit because other changes are present, verify against the staged contents. Stop if staging, checks, or committing fails. Report completed commits and remaining staged and unstaged work so the user can resume safely.
-4. Confirm the resulting commit and review the remaining changes before moving on. Report the commit IDs and messages, checks performed, and anything left over. If the combined commits exceed 2 GiB, remind the user to push incrementally (one commit or small batch at a time) so a single push does not hit remote pack limits. Pushing is a separate task and requires its own request.
+Identify the intended checkout, branch, current commit, and user intent. Read applicable repository guidance and inspect commit conventions. Work within one checkout at a time. The helpers require Git and Python 3.9 or later. Inspect actual staged and unstaged diffs, unfamiliar untracked files, any sensitive or generated content, and relevant submodule state before proposing groups.
 
-## Inventory command
+## Procedure
 
-Run `python3 <skill-directory>/scripts/inspect_changes.py --repo <checkout>` with Git and Python 3.9 or later. Quote both paths if they contain spaces. The compact JSON inventory lists staged and unstaged status codes (a dot means unchanged), per-file `bytes`, `untracked` paths with `untracked_sizes`, `summary` (`total_files`, `total_bytes`, `oversized_100mib`, `oversized_2gib`), detected renames, mixed changes, conflicts, and unfinished Git operations. Unstaged or heavily edited moves may still appear as separate additions and deletions. Exit 2 reports a Git or filesystem error.
+### Inventory and group changes
 
-The fingerprint compares Git's reported changes and the content of listed working files, including untracked files. Capture it with the proposed plan and rerun the inventory before staging. Review submodule contents separately when in scope and inspect the actual diffs before each commit.
+Run the read-only [inventory script](scripts/inspect_changes.py):
 
-Use Git's built-in commands for staging and committing. Keep this procedure independent of agent-specific tools. To test it, use a disposable repository with staged and unstaged changes in one file, a move, and a commit hook that fails midway through the plan.
+```sh
+python3 "<skill-directory>/scripts/inspect_changes.py" --repo "<checkout>"
+```
+
+The JSON report identifies staged and unstaged status, conflicts, unfinished Git operations, branch and HEAD, relevant working-content fingerprints, existing staged paths, detected renames, and byte-identical move candidates. Per-path byte estimates conservatively use the larger of working-file size or staged blob size. The script flags files at the local review thresholds of 100 MiB and 2 GiB. Inspect submodule contents separately when in scope. Exact move candidates are evidence for grouping; edited or filtered moves may require additional review.
+
+Group changes by purpose. Keep related behavior, tests, and documentation together and order prerequisites first. Supply meaningful commit messages. Assign every changed path to a group, exclusion, or review list. Include existing staged changes while preserving the index during planning. Pair confirmed moves together. For overlapping changes, propose a partial split only when the precise patches can be staged and reviewed cleanly.
+
+### Generate and approve the commit plan
+
+Run the read-only [commit planner](scripts/plan_commits.py) using the inventory fingerprint and proposed groups.
+
+```sh
+python3 "<skill-directory>/scripts/plan_commits.py" --repo "<checkout>" --spec -
+```
+
+Supply a JSON object with `fingerprint`, ordered `groups` (each with `message`, `paths`, optional `partial` paths and `keep_together` arrays), and `excluded` and `review` path lists. For a detected rename use its destination path; the planner includes the source automatically. For a confirmed move represented as independent additions and deletions, list both and include them in one keep-together unit. Mark every appearance of a path shared across groups as partial. The planner checks coverage, duplicates, conflicting dispositions, submodules, unfinished operations, and the checkout identity.
+
+It computes group sizes and partitions whole-file units in order at the 1.8 GiB planning target. A group or indivisible unit must remain strictly below the 2 GiB local limit. A single unit above the target but below the limit is identified for headroom review. Files at least 100 MiB are flagged for explicit review, exclusion, or appropriate large-file handling. Only include reviewed and approved large paths in the optional `allow_large` list. Set `allow_detached` to true only when a detached checkout is intentional and approved. The byte calculation is a conservative planning estimate; actual packed-object sizes depend on Git and the remote.
+
+Present the generated commit messages, exact paths or partial changes, size estimates, near-limit warnings, exclusions, and unresolved items to the user. **Wait for approval of the plan before changing Git state.** Store the validated plan and its inventory fingerprint outside the repository, or otherwise keep them available for the session. Resolve any flagged issues and obtain approval of material revisions.
+
+### Apply the approved plan
+
+Before any index changes, rerun inventory with the approved fingerprint using the `--expect-fingerprint` option. If material changes occurred, re-plan and obtain approval. Preserve a recoverable binary staged diff or equivalent index snapshot before rearranging existing staging. Leave working files intact.
+
+For each group containing whole-file changes, the planner's `--stage-paths` option accepts the validated plan and one-based group number, checks branch, expected HEAD, approved remaining working fingerprints, and unexpected paths, and emits the exact NUL-delimited whole-file paths still needing staging; partial and already fully staged paths are excluded. It does not stage files. After any required index rearrangement, stage those paths using `git --literal-pathspecs add --pathspec-from-file=<path-list-file> --pathspec-file-nul` in the intended checkout; avoid broad staging commands. Check the helper's successful exit before passing a nonempty path list to Git; an empty list needs no additional whole-file staging. For partial changes, stage only the reviewed patches in addition to the planned whole-file paths. After the first group, supply the verified previous commit ID as the `--expected-head` option when verifying or emitting paths for the next group.
+
+Before committing, run the planner's `--verify-staged` option against the validated plan and group number. It checks the exact staged path set, whole-file staging, remaining approved working content, and staged blob-size estimate. Review the staged diff, including the precise partial patches, against the approved group. Run applicable checks and allow normal Git hooks to run. Use an isolated view of staged contents if other working changes would affect verification.
+
+Create the approved local commit with Git and the suggested message. Confirm its ID, parent, and actual contents; then review the remaining inventory before the next group. Stop dependent work if staging, checks, or committing fails. If the actual remaining state differs materially from the approved scope, present the revised plan and request approval.
+
+## Verification
+
+The inventory fingerprint checks Git-reported state and listed working-file content. Exit one with an expected fingerprint indicates a mismatch; exit two indicates an inspection error. The planner returns zero for a validated plan or staged-scope check, one for findings, and two for invalid input or stale preconditions. These mechanical checks support the required review of actual staged diffs and partial patches, commit hooks, and repository-specific tests.
+
+Verify changed helper behavior in disposable repositories with mixed staged and unstaged changes, moves, size-based partitioning, conflicting assignments, and an interrupted or failing commit. Do not use the user's working checkout for mutation tests.
+
+## Output
+
+For a preview, report proposed ordered commits, exact change scopes, size estimates, exclusions, review items, and approval needed. After execution, report commit IDs and messages, performed checks, and remaining staged or unstaged work. If combined commit estimates reach 2 GiB, mention the existing preference to push in small batches when pushing is separately requested.
