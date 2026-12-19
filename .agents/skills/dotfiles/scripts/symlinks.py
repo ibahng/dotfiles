@@ -69,24 +69,52 @@ DEFAULT_MANIFEST = Path(__file__).resolve().parent.parent / "assets/links.json"
 EMBEDDED_REGISTRY = None
 
 
-def load_entries(data, root, home, names):
+def validate_registry(data, root, home, require_sources=False):
     if not isinstance(data, dict):
         raise ValueError("The registry must be a JSON object")
     entries = data.get("links")
-    if not isinstance(entries, list) or not all(isinstance(entry, dict) for entry in entries):
-        raise ValueError("links must be a list of objects")
-    identifiers = [entry.get("name") for entry in entries]
-    if not all(isinstance(name, str) and name for name in identifiers) or len(set(identifiers)) != len(identifiers):
-        raise ValueError("Link names must be unique nonempty strings")
+    managed = data.get("app_managed", [])
+    for label, records in (("links", entries), ("app_managed", managed)):
+        if not isinstance(records, list) or not all(isinstance(entry, dict) for entry in records):
+            raise ValueError(f"{label} must be a list of objects")
+    identifiers = []
+    for entry in entries + managed:
+        name = entry.get("name")
+        if not isinstance(name, str) or not name.strip() or name != name.strip():
+            raise ValueError("Registry names must be nonempty strings without surrounding whitespace")
+        identifiers.append(name.casefold())
+        source = relative_path(root, entry.get("source"))
+        if not within(source.resolve(), root):
+            raise ValueError(f"Source resolves outside the repository: {source}")
+        if require_sources and not source.exists():
+            raise ValueError(f"Missing registered source: {source}")
+    if len(set(identifiers)) != len(identifiers):
+        raise ValueError("Registry names must be unique, including app_managed names")
+    for entry in managed:
+        reason = entry.get("reason")
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError("Each app_managed entry needs a reason")
+        source = relative_path(root, entry["source"])
+        if not source.is_dir():
+            raise ValueError(f"App-managed source must be an existing directory: {source}")
     destinations = [relative_path(home, entry.get("destination")) for entry in entries]
-    for index, destination in enumerate(destinations):
-        if any(destination == other or destination in other.parents or other in destination.parents for other in destinations[index + 1:]):
-            raise ValueError("Registered destinations must not overlap")
-    unknown = set(names) - set(identifiers)
+    folded = [tuple(part.casefold() for part in path.relative_to(home).parts) for path in destinations]
+    for index, destination in enumerate(folded):
+        for other in folded[index + 1:]:
+            common = min(len(destination), len(other))
+            if destination[:common] == other[:common]:
+                raise ValueError("Registered destinations must not overlap, including case variants")
+    return entries, managed
+
+
+def load_entries(data, root, home, names):
+    entries, managed = validate_registry(data, root, home)
+    identifiers = {entry["name"] for entry in entries + managed}
+    unknown = set(names) - identifiers
     if unknown:
         raise ValueError(f"Unknown tools: {', '.join(sorted(unknown))}")
-    selected = [entry for entry in entries if not names or entry["name"] in names]
-    return selected, data.get("app_managed", [])
+    return ([entry for entry in entries if not names or entry["name"] in names],
+            [entry for entry in managed if not names or entry["name"] in names])
 
 
 @contextmanager

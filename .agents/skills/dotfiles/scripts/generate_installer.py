@@ -7,6 +7,9 @@ from pathlib import Path
 import pprint
 import sys
 
+sys.dont_write_bytecode = True
+from symlinks import validate_registry
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -16,6 +19,7 @@ def main():
     root = skill.parents[2]
     try:
         registry = json.loads((skill / "assets/links.json").read_text(encoding="utf-8"))
+        validate_registry(registry, root, Path.home(), require_sources=True)
         engine = (skill / "scripts/symlinks.py").read_text(encoding="utf-8")
         replacements = {
             'DEFAULT_ROOT = Path(__file__).resolve().parents[4]': 'DEFAULT_ROOT = Path(__file__).resolve().parents[1]',
