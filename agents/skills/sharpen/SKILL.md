@@ -1,9 +1,9 @@
 ---
-name: prompt-refiner
+name: sharpen
 description: Refine an unstructured or voice-dictated word-dump prompt into a clear, repository-grounded prompt before running it. Use when asked to clean up a dictated or messy prompt. Do not use for creating or auditing skills (use builder or janitor) or for routine, already-clear requests.
 ---
 
-# Prompt Refiner
+# Sharpen
 
 ## Purpose
 
