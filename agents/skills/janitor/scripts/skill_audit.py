@@ -7,6 +7,7 @@ sys.dont_write_bytecode = True
 from janitor_io import local_target, markdown_targets, prose_lines, run
 from skill_builder import OUTLINES, check_entry, check_reference, outline_issues
 from path_audit import audit_paths
+from python_tests import script_test_issues
 
 
 def configure(parser):
@@ -26,6 +27,11 @@ def audit(report, scope, args):
         text = report.text(entry)
         if text is None:
             continue
+        owned = {path for path in files if entry.parent in path.parents
+                 and not any(parent / "SKILL.md" in files for parent in path.parents
+                             if parent != entry.parent and entry.parent in parent.parents)}
+        for issue in script_test_issues(entry.parent, owned):
+            report.finding(**issue)
         # Inspect all Markdown owned by this package, including supporting docs.
         documents = sorted(path for path in files if path != entry and path.suffix.lower() == ".md"
                            and entry.parent in path.parents

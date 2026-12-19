@@ -75,7 +75,13 @@ Apply Skill Builder's repeatable-work requirement to every existing procedure an
 
 In repair mode, implement or extend the appropriate tested helper for deterministic work within the authorized scope. Replace repetitive instructions with the invocation, explicit inputs, expected output, and handling of errors or uncertain results. Reuse existing commands and templates when sufficient. Keep authorization decisions and interpretation of ambiguous evidence in the model. Verify the helper's normal and failure behavior and preserve the existing skill's purpose, prerequisites, permissions, and outputs. For an audit, report concrete automation opportunities and explain any meaningful repeatable work that cannot practically be scripted.
 
-### 6. Repair against established intent
+### 6. Check Python test placement
+
+Use the script's shared Builder test-layout checks to identify Python test files or embedded test functions, unittest cases, and test runners outside the owning skill's scripts/tests directory. Keep regression tests in files named test_<name>.py. The inspection parses sources without importing or executing them. Naming and conventional AST patterns identify candidates; review unconventional or aliased test frameworks separately. Confirm that runtime validation remains in the helper and that extracted regression cases can import and exercise it.
+
+For an authorized repair, move misplaced files or extract embedded cases into the test directory. Preserve test-only fixtures and setup, update path calculations and imports for the new location, and correct documented invocations or links. Avoid introducing a test suite for a procedure with no executable behavior. Run discovery for every affected skill in isolation so sibling helper module names cannot collide. Report any unresolved extraction decisions.
+
+### 7. Repair against established intent
 
 For an audit, report the proposed changes without writing. For an authorized repair, map existing material into the correct sections before adding prose; preserve useful examples as H3 subsections. For a flat-to-router or router-to-flat migration, account for every existing mode and every moved instruction, and update affected resource links.
 

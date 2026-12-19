@@ -47,6 +47,12 @@ In `SKILL.md`, use lowercase ASCII letters, digits, and single hyphens between p
 
 Add optional standard frontmatter fields to `SKILL.md` only when they serve the task. Use `compatibility` for real environment requirements and `metadata` for custom string key-value pairs. Keep client-specific invocation settings separate from the portable core and verify their support in the target client if requested.
 
+#### Python test layout
+
+Put Python regression tests in the owning skill's scripts/tests directory, with filenames following test_<name>.py. Keep test cases, test-only fixtures, and test runners out of the runtime helpers. Reuse the project's established framework. For standard-library tests, run `python3 -m unittest discover -s <skill>/scripts/tests -p "test_*.py"` with the actual skill path. Tests should import the helpers and exercise public behavior with isolated inputs, including a normal and meaningful failure case. Set up import paths relative to the test file's location when needed, and keep generated results outside the package. Check references and invocation paths whenever moving a test.
+
+The Builder command can create scripts/tests through its resources list. Its optional tests list accepts objects with filename and content fields. The script owns placement, validates Python syntax and test definitions, previews changes, and protects existing differing files. For example, supply `{"tests": [{"filename": "test_example.py", "content": "<complete Python test source>"}]}` alongside the entrypoint or reference fields. The model supplies the actual test cases. This works for both entrypoint and routed-reference specifications. The shared Builder check and Skill Janitor audit flag misplaced or embedded Python tests without executing them. Verify behavior with the appropriate test runner after any move.
+
 #### Instructions and resources
 
 - Keep the execution procedure agent-neutral. Describe capabilities such as reading a file, running a command, or asking the user. Use the host's available interface for questions, with ordinary chat as a fallback. Document genuine runtime dependencies and keep provider-specific tools, invocation syntax, and configuration out of the shared procedure.
@@ -89,7 +95,7 @@ Every section must contain meaningful content. Explicitly write `None required.`
 }
 ```
 
-Use `resources` to request optional `references`, `scripts`, and `assets` directories. Flat skills cannot request `references` or route to them. Set `skills_dir` when the repository's skill root differs from `.agents/skills`.
+Use `resources` to request optional `references`, `scripts`, `assets`, and `scripts/tests` directories. Flat skills cannot request `references` or route to them. Set `skills_dir` when the repository's skill root differs from `.agents/skills`.
 
 For a routed guide, set `kind` to `reference`, supply the parent skill's `name`, and provide `reference` as the filename stem plus `title` and `sections`. Omit `layout`. The parent entrypoint must already exist. The script reminds you to add a missing router link; it does not author the loading condition or modify the parent. Add that link and adjust the parent description if its scope changed.
 

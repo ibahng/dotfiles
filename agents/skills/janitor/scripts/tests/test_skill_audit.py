@@ -128,6 +128,21 @@ class SkillAudit(unittest.TestCase):
             self.assertTrue({'/path/to/input.json', 'assets/*.txt', '$INPUT/file.md'} <= deferred)
             self.assertGreaterEqual(report['path_checks']['exists'], 4)
 
+    def test_misplaced_and_embedded_python_tests(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.write(root, "example/SKILL.md", document("flat"))
+            self.write(root, "example/scripts/test_misplaced.py", "def test_a(): pass\n")
+            self.write(root, "example/scripts/helper.py",
+                       "import unittest\nclass Embedded(unittest.TestCase):\n    pass\n")
+            self.write(root, "example/scripts/tests/test_correct.py", "def test_valid(): pass\n")
+            status, report = self.run_audit(root)
+            self.assertEqual(status, 1)
+            findings = [item for item in report["findings"] if "Python tests belong" in item["message"]]
+            self.assertEqual({item["path"] for item in findings},
+                             {"example/scripts/test_misplaced.py", "example/scripts/helper.py"})
+            self.assertTrue(any(item["embedded_tests"] for item in findings))
+
 
 if __name__ == '__main__':
     unittest.main()

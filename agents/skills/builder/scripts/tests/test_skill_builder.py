@@ -87,6 +87,37 @@ class SkillOutlines(unittest.TestCase):
         # Workflow Builder still uses the freeform rendering helper.
         self.assertIn("## Phases", render_skill("wf-example", "Example.", "Workflow", "## Phases\n\nOne."))
 
+    def test_generated_test_scripts_and_layout_checks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            spec = self.spec("flat", "example")
+            spec["resources"] = ["scripts/tests"]
+            spec["tests"] = [{"filename": "test_example.py", "content":
+                "import unittest\n\nclass Example(unittest.TestCase):\n"
+                "    def test_case(self):\n        self.assertEqual(1, 1)\n"}]
+            self.run_builder(root, spec)
+            self.assertFalse((root / ".agents").exists())
+            self.run_builder(root, spec, "--apply")
+            package = root / ".agents/skills/example"
+            self.assertTrue((package / "scripts/tests/test_example.py").is_file())
+            self.run_builder(root, spec, "--check")
+            (package / "scripts/helper.py").write_text("def test_embedded():\n    assert True\n")
+            self.run_builder(root, spec, "--check", success=False)
+            (package / "scripts/helper.py").unlink()
+            (package / "scripts/tests/test_example.py").rename(package / "scripts/test_example.py")
+            self.run_builder(root, spec, "--check", success=False)
+
+    def test_invalid_test_generation_is_rejected_before_writes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for filename, content in [("../test_bad.py", "def test_a(): pass"),
+                                      ("test_bad.py", "invalid syntax!"),
+                                      ("test_empty.py", "value = 1")]:
+                spec = self.spec("flat", "example")
+                spec["tests"] = [{"filename": filename, "content": content}]
+                self.run_builder(root, spec, "--apply", success=False)
+                self.assertFalse((root / ".agents").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,5 +1,6 @@
 """Create or check a standalone Agent Skill or a reference in an existing skill."""
 
+import ast
 import json
 import re
 import sys
@@ -10,6 +11,8 @@ from builder_io import (
     BuildError, Changes, command, inside, lines, links_to, markdown_targets,
     require_text, single_line, slug, prose_lines,
 )
+
+from python_tests import check_script_tests, contains_tests
 
 
 # These outlines are local authoring conventions, not Agent Skills format rules.
@@ -161,6 +164,29 @@ def select(root, spec):
     return kind, package, inside(root, str(path.relative_to(root)))
 
 
+def plan_tests(plan, package, spec):
+    tests = spec.get("tests", [])
+    if not isinstance(tests, list) or not all(isinstance(test, dict) for test in tests):
+        raise BuildError("tests must be a list of objects with filename and content")
+    names = set()
+    for test in tests:
+        filename, content = test.get("filename"), test.get("content")
+        if (not isinstance(filename, str) or not re.fullmatch(r"test_[a-z0-9_]+\.py", filename)
+                or filename in names):
+            raise BuildError("Test filenames must be unique test_<name>.py names without directories")
+        if not isinstance(content, str) or not content.strip():
+            raise BuildError(f"Test content must be nonempty: {filename}")
+        try:
+            tree = ast.parse(content, filename=filename)
+        except SyntaxError as error:
+            raise BuildError(f"Invalid Python test: {filename}: {error}") from error
+        if not contains_tests(tree):
+            raise BuildError(f"Test script must define tests: {filename}")
+        names.add(filename)
+        path = inside(plan.root, str((package / "scripts/tests" / filename).relative_to(plan.root)))
+        plan.file(path, content.rstrip() + "\n")
+
+
 def build(root, spec):
     kind, package, path = select(root, spec)
     layout = outline_kind(spec)
@@ -174,12 +200,13 @@ def build(root, spec):
             print(f"Router action needed: link to references/{path.name} from {entrypoint} and state when to read it.")
     else:
         plan.file(path, render_skill(package.name, spec.get("description"), spec.get("title"), body))
-        for directory in lines(spec.get("resources", []), "resources"):
-            if directory not in ("references", "scripts", "assets"):
-                raise BuildError(f"Unknown resource directory: {directory}")
-            if layout == "flat" and directory == "references":
-                raise BuildError("Flat skills cannot request a references directory")
-            plan.directory(inside(root, str((package / directory).relative_to(root))))
+    for directory in lines(spec.get("resources", []), "resources"):
+        if directory not in ("references", "scripts", "assets", "scripts/tests"):
+            raise BuildError(f"Unknown resource directory: {directory}")
+        if layout == "flat" and directory == "references":
+            raise BuildError("Flat skills cannot request a references directory")
+        plan.directory(inside(root, str((package / directory).relative_to(root))))
+    plan_tests(plan, package, spec)
     return plan
 
 
@@ -189,6 +216,7 @@ def check(root, spec):
     layout = outline_kind(spec)
     body = check_entry(entrypoint)
     check_outline(check_reference(path) if kind == "reference" else body, layout)
+    check_script_tests(package)
     if kind == "reference" and not links_to(body, entrypoint, path):
         raise BuildError(f"Missing router link to {path}")
     if kind == "reference":
