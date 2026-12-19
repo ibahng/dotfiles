@@ -51,6 +51,8 @@ For a repair, investigate each missing path using the current repository layout,
 
 ### 4. Review the content under each section
 
+Check whether the skill being audited appropriately delegates self-contained investigations, independent reviews, or other substantial work. Flag missing or unnecessary delegation; in repair mode, add or simplify explicit delegation instructions while preserving the skill’s approval gates and conversation-dependent decisions. Use harness-neutral language with a direct-execution fallback.
+
 For flat skills and reference procedures:
 
 - **Purpose:** State the concrete job, intended result, and boundaries. A flat skill's description supplies activation; a reference relies on the parent router and should not invent independent invocation behavior.

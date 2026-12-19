@@ -16,6 +16,8 @@ Integrate a requested CLI or desktop tool into this repository with a verified c
 
 ### Establish the integration
 
+For substantial tool research, delegate read-only discovery to a fresh subagent. Request verified configuration paths, documentation, and conflicts; keep installation and deployment in the main session.
+
 1. Identify the tool, its intended use, and the user's installation request. Inspect existing binaries, package records, configuration, and any running instance before installing a second copy. Read applicable subsystem guidance.
 2. Research the official installation and configuration documentation for the intended version. Determine which files are user settings, generated state, credentials, or data. Check configuration precedence, custom path flags, and whether the application rewrites settings on exit. Record the documentation supporting the chosen destination.
 3. Propose where the configuration belongs under `apps/`, `shell/`, `terminal/`, or `wm/`. Resolve collisions or existing user settings before adopting a file or directory. Keep secrets local. Include shell aliases or PATH changes only where the intended use requires them.

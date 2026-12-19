@@ -17,6 +17,8 @@ Identify the intended checkout, branch, current commit, and user intent. Read ap
 
 ### Inventory and group changes
 
+For substantial backlogs, delegate read-only inventory and grouping to a fresh subagent. Request the inventory fingerprint, proposed groups, exclusions, and evidence; keep plan approval and Git operations in the main session.
+
 Run the read-only [inventory script](scripts/inspect_changes.py):
 
 ```sh

@@ -10,6 +10,8 @@ Use the directory or repository the user specifies. Interpret a request for the 
 
 ## Procedure
 
+Delegate the scoped read-only audit to a fresh subagent on the machine being measured. Pass the scope and request measured findings, coverage, and actionable candidates.
+
 Run the [Storage Auditor script](../scripts/storage_audit.py) with the applicable scope:
 
 ```sh
