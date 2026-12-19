@@ -77,6 +77,11 @@ Verification uses `pass`, `fail`, `warn`, and `manual` statuses. Exit `0` means 
 | latex | `apps/latex/.latexmkrc` | `~/.latexmkrc` |
 | agents-skills | `agents/skills` | `~/.agents/skills` |
 | global-agents | `agents/GLOB_AGENTS.md` | `~/.agents/AGENTS.md` |
+| codex-global-agents | `agents/GLOB_AGENTS.md` | `~/.codex/AGENTS.md` |
+| claude-global-agents | `agents/GLOB_AGENTS.md` | `~/.claude/CLAUDE.md` |
+| opencode-global-agents | `agents/GLOB_AGENTS.md` | `~/.config/opencode/AGENTS.md` |
+| dsh-global-agents | `agents/GLOB_AGENTS.md` | `~/.dsh/AGENTS.md` |
+| antigravity-global-agents | `agents/GLOB_AGENTS.md` | `~/.gemini/GEMINI.md` |
 | bin | `bin` | `~/bin` |
 | fastfetch | `apps/fastfetch/config.jsonc` | `~/.config/fastfetch/config.jsonc` |
 

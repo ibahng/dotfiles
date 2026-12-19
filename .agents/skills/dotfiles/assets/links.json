@@ -66,6 +66,31 @@
       "destination": ".agents/AGENTS.md"
     },
     {
+      "name": "codex-global-agents",
+      "source": "agents/GLOB_AGENTS.md",
+      "destination": ".codex/AGENTS.md"
+    },
+    {
+      "name": "claude-global-agents",
+      "source": "agents/GLOB_AGENTS.md",
+      "destination": ".claude/CLAUDE.md"
+    },
+    {
+      "name": "opencode-global-agents",
+      "source": "agents/GLOB_AGENTS.md",
+      "destination": ".config/opencode/AGENTS.md"
+    },
+    {
+      "name": "dsh-global-agents",
+      "source": "agents/GLOB_AGENTS.md",
+      "destination": ".dsh/AGENTS.md"
+    },
+    {
+      "name": "antigravity-global-agents",
+      "source": "agents/GLOB_AGENTS.md",
+      "destination": ".gemini/GEMINI.md"
+    },
+    {
       "name": "bin",
       "source": "bin",
       "destination": "bin"

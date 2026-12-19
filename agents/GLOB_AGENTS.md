@@ -1,12 +1,15 @@
 # Global AGENTS
 
-Reusable agent instructions shared across repositories. This file is deployed to `~/.agents/AGENTS.md` through the dotfiles link registry. Repository-specific guidance belongs in each repository's own `AGENTS.md`.
+Reusable agent instructions shared across repositories. This file is deployed through the dotfiles link registry to the shared agents directory and the global instruction paths for Codex, Claude Code, OpenCode, DeepSeek Harness, and Antigravity. Repository-specific guidance belongs in each repository's own `AGENTS.md`.
 
 ## Standards
 
 - Before planning changes or creating, editing, moving, or deleting files, identify the affected directories and read the applicable `AGENTS.md` files from the repository root through each target directory. Recheck guidance when the scope expands or those instructions change.
 - Inspect the relevant entrypoints, dependencies, and existing conventions before editing.
 - Keep changes scoped to the task and preserve existing user work.
+- When a skill calls for delegation, use a fresh subagent with only the necessary context and request concise findings. The main session owns user decisions and verification. Execute directly if delegation is unavailable or the task is already assigned to you as a worker.
+- Write self-documenting code. Avoid comments that narrate implementation, retain dead code, or justify avoidable workarounds. Resolve the underlying problem with clear names, simpler logic, explicit contracts, or actionable checks. Keep only required legal notices, language and tool directives, public API documentation, verified non-obvious external constraints, and documentation or provenance required by the project.
+- Before finishing a code change, review comments and suppressions in the changed scope using `no-comments` (read `~/.agents/skills/no-comments/SKILL.md` if needed). Preserve behavior and respect local guidance. Use existing language-aware checks where practical and report unresolved findings.
 - Verify changes with the checks appropriate to the affected files and behavior. Report checks that could not be completed.
 - Keep secrets and unintended generated files, caches, and local session data out of commits. Review the diff and Git status before staging.
 - Edit configuration at its repository source. Inspect the active symlink and its target before changing deployment paths or moving a configuration.
