@@ -1,5 +1,6 @@
 .zshrc_secrets
 notepad.txt
+__pycache__/
 
 # Antigravity CLI and agent session data
 gemini/antigravity-cli/
