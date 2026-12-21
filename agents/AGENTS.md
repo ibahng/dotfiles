@@ -5,6 +5,7 @@
 - [skills/builder/](skills/builder/SKILL.md) creates skills, workflows, repository guidance, and scaffolds.
 - [skills/commit-organizer/](skills/commit-organizer/SKILL.md) groups pending Git changes into reviewable local commits.
 - [skills/sharpen/](skills/sharpen/SKILL.md) refines voice-dictated or messy word-dump prompts into clear, repository-grounded prompts.
+- [skills/plan/](skills/plan/SKILL.md) develops technical plans, explains them in plain English, and waits for user approval before implementation.
 - [skills/teach/](skills/teach/SKILL.md) explains concepts, architecture, runtime behavior, and design rationale.
 - [skills/reflect/](skills/reflect/SKILL.md) extracts durable lessons from a session and proposes skill improvements.
 - [skills/no-comments/](skills/no-comments/SKILL.md) reviews code comments and suppressions, and resolves underlying code problems.
