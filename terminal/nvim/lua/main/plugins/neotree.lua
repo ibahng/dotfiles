@@ -40,6 +40,18 @@ local image_extensions = {
   heic = true,
 }
 
+local BINARY_SNIFF_BYTES = 8000
+
+local function is_binary_file(path)
+  local file = io.open(path, "rb")
+  if not file then
+    return false
+  end
+  local head = file:read(BINARY_SNIFF_BYTES) or ""
+  file:close()
+  return head:find("\0", 1, true) ~= nil
+end
+
 local function open_file_or_external(state)
   local node = state.tree:get_node()
   if node.type == "file" then
@@ -53,6 +65,9 @@ local function open_file_or_external(state)
       return
     elseif image_extensions[extension] or model_3d_extensions[extension] then
       vim.fn.jobstart({ "open", "-a", "Preview", path }, { detach = true })
+      return
+    elseif is_binary_file(path) then
+      vim.notify("Binary file, not opened", vim.log.levels.WARN)
       return
     end
   end
