@@ -17,7 +17,7 @@ Identify the target repository, directory or subtree, intent (audit, format repa
 Run:
 
 ```sh
-python3 "/path/to/janitor/scripts/agents_audit.py" --root "/path/to/repository"
+python3 "/path/to/janitor/scripts/agents_janitor.py" --root "/path/to/repository"
 ```
 
 Use root-relative `--scope`, `--include`, and `--exclude` to bound the scan. The script discovers repository guides and reports their ancestor chains. It imports the same section and parent-link checks as Agents Builder, and reuses Skill Janitor's path scanner for links, commands, and path mentions. Review the findings, path review, and skipped paths.

@@ -4,8 +4,10 @@ import ast
 import json
 import re
 import sys
+from pathlib import Path
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent / "supp"))
 
 from builder_io import (
     BuildError, Changes, command, inside, lines, links_to, markdown_targets,
@@ -13,6 +15,10 @@ from builder_io import (
 )
 
 from python_tests import check_script_tests, contains_tests
+from script_layout import (
+    SCRIPT_SUFFIXES, check_script_layout, describe, has_main_guard, is_import_only,
+    layout_issues, package_contents, script_stem,
+)
 
 
 # These outlines are local authoring conventions, not Agent Skills format rules.
@@ -187,6 +193,67 @@ def plan_tests(plan, package, spec):
         plan.file(path, content.rstrip() + "\n")
 
 
+def source_text(item, path):
+    content = item.get("content")
+    if not isinstance(content, str) or not content.strip():
+        raise BuildError(f"Script content must be nonempty: {path.name}")
+    if path.suffix != ".py":
+        return content.rstrip() + "\n", None
+    try:
+        tree = ast.parse(content, filename=path.name)
+    except SyntaxError as error:
+        raise BuildError(f"Invalid Python script: {path.name}: {error}") from error
+    if contains_tests(tree):
+        raise BuildError(f"Supply test cases through tests, not {path.name}")
+    return content.rstrip() + "\n", tree
+
+
+def plan_scripts(plan, package, spec, layout):
+    """Place the procedure's command in scripts and its import-only helpers in scripts/supp."""
+    script = spec.get("script")
+    if script is not None:
+        if layout == "router":
+            raise BuildError("Attach a script to the reference procedure that runs it, not to the router")
+        if not isinstance(script, dict) or set(script) - {"content", "suffix"}:
+            raise BuildError("script accepts content and an optional suffix; its name comes from the procedure")
+        suffix = script.get("suffix", ".py")
+        if suffix not in SCRIPT_SUFFIXES:
+            raise BuildError(f"Unsupported script suffix: {suffix}")
+        owner = spec["reference"] if layout == "reference" else package.name
+        path = inside(plan.root, str((package / "scripts" / (script_stem(owner) + suffix)).relative_to(plan.root)))
+        text, tree = source_text(script, path)
+        if tree is not None and is_import_only(tree):
+            raise BuildError(f"{path.name} defines code without running it; supply it through helpers")
+        plan.file(path, text)
+    helpers = spec.get("helpers", [])
+    if not isinstance(helpers, list) or not all(isinstance(helper, dict) for helper in helpers):
+        raise BuildError("helpers must be a list of objects with filename and content")
+    names = set()
+    for helper in helpers:
+        filename = helper.get("filename")
+        if (not isinstance(filename, str) or not re.fullmatch(r"[a-z0-9_]+\.[a-z]+", filename)
+                or Path(filename).suffix not in SCRIPT_SUFFIXES or filename in names):
+            raise BuildError("Helper filenames must be unique lowercase script names without directories")
+        names.add(filename)
+        path = inside(plan.root, str((package / "scripts/supp" / filename).relative_to(plan.root)))
+        text, tree = source_text(helper, path)
+        if tree is not None and has_main_guard(tree):
+            raise BuildError(f"Helpers are import-only; supply the command through script: {filename}")
+        plan.file(path, text)
+
+
+def check_planned_layout(plan, package, layout):
+    """Reject layout defects in planned files without blocking on older files in the package."""
+    sources, documents = package_contents(package)
+    for path, item in plan.files.items():
+        (documents if path.suffix == ".md" else sources)[path] = item.text
+    issues = [issue for issue in layout_issues(package, sources, documents,
+                                               "flat" if layout == "flat" else "router")
+              if issue["path"] in plan.files]
+    if issues:
+        raise BuildError("\n".join(describe(issue) for issue in issues))
+
+
 def build(root, spec):
     kind, package, path = select(root, spec)
     layout = outline_kind(spec)
@@ -206,7 +273,9 @@ def build(root, spec):
         if layout == "flat" and directory == "references":
             raise BuildError("Flat skills cannot request a references directory")
         plan.directory(inside(root, str((package / directory).relative_to(root))))
+    plan_scripts(plan, package, spec, layout)
     plan_tests(plan, package, spec)
+    check_planned_layout(plan, package, layout)
     return plan
 
 
@@ -217,6 +286,7 @@ def check(root, spec):
     body = check_entry(entrypoint)
     check_outline(check_reference(path) if kind == "reference" else body, layout)
     check_script_tests(package)
+    check_script_layout(package, "flat" if layout == "flat" else "router")
     if kind == "reference" and not links_to(body, entrypoint, path):
         raise BuildError(f"Missing router link to {path}")
     if kind == "reference":

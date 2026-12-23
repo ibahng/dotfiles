@@ -21,7 +21,7 @@ Identify the target repository and skill collection, existing guidance, intended
 
 Before drafting or revising instructions, examine each operation and verification step. Separate deterministic work that can be performed from known inputs and rules from decisions that require interpreting evidence, intent, or exceptions. **Implement or reuse executable helpers for deterministic work wherever practical.** This includes discovery, filtering, parsing, formatting, generation, transformations, file operations, validation, and repeatable verification. A single existing command may already cover an operation; use it directly rather than creating redundant code. Compose repeatable multi-step operations into a suitable helper when doing so removes repeated model work or improves consistency.
 
-Preserve human decisions and authorization requirements. Give the script explicit inputs for those decisions and return concise results, actionable findings, and failures so the model can interpret the result and resolve remaining uncertainty. Use templates or stable data files for fixed content or layouts, and document only when to invoke them and what to do with their results. Avoid requiring the model to recreate an algorithm, manually enumerate files, or recheck objective conditions on every run. Keep scripts in the owning skill or reuse verified shared commands. If automating a step is impractical, explain the material limitation; a helper is unnecessary when there is no meaningful repeatable work.
+Preserve human decisions and authorization requirements. Give the script explicit inputs for those decisions and return concise results, actionable findings, and failures so the model can interpret the result and resolve remaining uncertainty. Use templates or stable data files for fixed content or layouts, and document only when to invoke them and what to do with their results. Avoid requiring the model to recreate an algorithm, manually enumerate files, or recheck objective conditions on every run. Keep scripts in the owning skill, following the script layout below, or reuse verified shared commands. If automating a step is impractical, explain the material limitation; a helper is unnecessary when there is no meaningful repeatable work.
 
 ### Choose the layout
 
@@ -32,7 +32,7 @@ Respect the requested destination and the target project's discovery conventions
 | One coherent task with a short procedure | Use `<name>/SKILL.md`. |
 | An existing domain skill covers the new task and its procedure is substantial | Add a focused file under its `references/`. Link it directly from the router and explain when to read it. Update the router description if its activation scope expands. |
 | A domain skill has grown to cover distinct modes | Keep shared rules and mode selection in `SKILL.md`. Move mode-specific instructions into direct references. Preserve each existing mode and its activation cues. |
-| A task needs repeatable execution or a reusable output artifact | Put tested executable helpers in `scripts/` and templates or fixtures consumed during the task in `assets/`. Refer to them from the instructions that use them. |
+| A task needs repeatable execution or a reusable output artifact | Put tested commands in `scripts/`, their import-only helpers in `scripts/supp/`, and templates or data files consumed during the task in `assets/`. Follow the script layout below. Refer to them from the instructions that use them. |
 
 Only a directory with `SKILL.md` has its own discoverable skill entrypoint. A Markdown file under `references/` relies on its parent skill for activation. Use paths relative to the skill root and keep the router's reference links one level deep. Add supporting files when they serve a demonstrated need.
 
@@ -47,9 +47,35 @@ In `SKILL.md`, use lowercase ASCII letters, digits, and single hyphens between p
 
 Add optional standard frontmatter fields to `SKILL.md` only when they serve the task. Use `compatibility` for real environment requirements and `metadata` for custom string key-value pairs. Keep client-specific invocation settings separate from the portable core and verify their support in the target client if requested.
 
+#### Script layout and names
+
+| Location | Contents |
+| --- | --- |
+| `scripts/` | Only commands that the skill's instructions tell the agent to run. |
+| `scripts/supp/` | Supplementary code that those commands import, such as shared functions and constants. |
+| `scripts/tests/` | Regression tests. |
+| `assets/` | Templates and data files. |
+
+Create each directory only when a file belongs in it. A command stays at the top of `scripts/` even if another command also imports it.
+
+Name each command after the procedure that runs it, writing hyphens as underscores so Python can import the file:
+
+- **Router skill:** use the reference procedure's name. `references/skill-builder.md` runs `scripts/skill_builder.py`.
+- **Flat skill:** `SKILL.md` holds the procedure, so use the skill directory's name. `init-session/SKILL.md` runs `scripts/init_session.py`.
+
+A procedure that needs several operations uses subcommands of its one script. When procedures share an operation, give each its own same-named command and keep the shared code in `scripts/supp/`. A procedure without repeatable work needs no script.
+
+The Builder command applies this layout. In a flat or reference specification, supply `script` as an object with `content` and an optional `suffix` (default `.py`); the command derives the filename from the reference, or from the skill name for a flat skill. Supply `helpers` as a list of objects with `filename` and `content`; they go in `scripts/supp/`. Routers do not accept `script`; attach it to the reference that runs it. The instructions must invoke the resulting script path. For Python commands with helpers, add the directory to the import path before importing them:
+
+```python
+sys.path.insert(0, str(Path(__file__).resolve().parent / "supp"))
+```
+
+Creation rejects planned files that break these rules, and `--check` covers the whole package. Skill Janitor uses the same rules. They detect invocation from script paths in the instructions and import-only Python from its top-level statements, so review unusual cases by hand.
+
 #### Python test layout
 
-Put Python regression tests in the owning skill's scripts/tests directory, with filenames following test_<name>.py. Keep test cases, test-only fixtures, and test runners out of the runtime helpers. Reuse the project's established framework. For standard-library tests, run `python3 -m unittest discover -s <skill>/scripts/tests -p "test_*.py"` with the actual skill path. Tests should import the helpers and exercise public behavior with isolated inputs, including a normal and meaningful failure case. Set up import paths relative to the test file's location when needed, and keep generated results outside the package. Check references and invocation paths whenever moving a test.
+Put Python regression tests in the owning skill's scripts/tests directory, with filenames following test_<name>.py. Keep test cases, test-only fixtures, and test runners out of the runtime helpers. Reuse the project's established framework. For standard-library tests, run `python3 -m unittest discover -s <skill>/scripts/tests -p "test_*.py"` with the actual skill path. Tests should import the helpers and exercise public behavior with isolated inputs, including a normal and meaningful failure case. Set up import paths relative to the test file's location when needed, and keep generated results outside the package. Add `scripts/supp` to the import path when testing helpers directly. Check references and invocation paths whenever moving a test.
 
 The Builder command can create scripts/tests through its resources list. Its optional tests list accepts objects with filename and content fields. The script owns placement, validates Python syntax and test definitions, previews changes, and protects existing differing files. For example, supply `{"tests": [{"filename": "test_example.py", "content": "<complete Python test source>"}]}` alongside the entrypoint or reference fields. The model supplies the actual test cases. This works for both entrypoint and routed-reference specifications. The shared Builder check and Skill Janitor audit flag misplaced or embedded Python tests without executing them. Verify behavior with the appropriate test runner after any move.
 
@@ -95,13 +121,13 @@ Every section must contain meaningful content. Explicitly write `None required.`
 }
 ```
 
-Use `resources` to request optional `references`, `scripts`, `assets`, and `scripts/tests` directories. Flat skills cannot request `references` or route to them. Set `skills_dir` when the repository's skill root differs from `.agents/skills`.
+Use `resources` to request optional `references`, `scripts`, `assets`, and `scripts/tests` directories. `scripts/supp` is created only through `helpers`. Flat skills cannot request `references` or route to them. Set `skills_dir` when the repository's skill root differs from `.agents/skills`.
 
 For a routed guide, set `kind` to `reference`, supply the parent skill's `name`, and provide `reference` as the filename stem plus `title` and `sections`. Omit `layout`. The parent entrypoint must already exist. The script reminds you to add a missing router link; it does not author the loading condition or modify the parent. Add that link and adjust the parent description if its scope changed.
 
 Preview first, then use `--apply` for authorized creation. Existing differing files are not overwritten. For an existing skill or reference, make a targeted edit, then run `--check` with its identifying fields (including `layout` for skill entrypoints). This enforces the selected outline and existing structure/link checks. A skill check checks the entrypoint outline and direct reference existence; check each reference separately to validate its outline. Use a full Agent Skills validator for YAML conformance.
 
-Existing skills are not automatically migrated. Their old layouts can fail this command's new outline check until a separate migration is requested. Workflow Builder retains its separate phase format. Skill Janitor imports these same outline definitions to audit existing entrypoints and reference procedures; its audit is read-only and content repairs require model review.
+Existing skills are not automatically migrated. Their old layouts can fail this command's outline and script layout checks until a separate migration is requested. Workflow Builder retains its separate phase format. Skill Janitor imports these same outline and script layout definitions to audit existing entrypoints and reference procedures; its audit is read-only and content repairs require model review.
 
 ## Verification
 

@@ -17,7 +17,7 @@ Choose the route by what the user wants checked or changed. Use Workflow Janitor
 
 Load multiple routes only for distinct parts of the request and verify their combined effects. Audits and previews are read-only. Execute repairs only within the requested scope and use verified scripts for deterministic operations.
 
-Use the selected guide's Python command for repeatable discovery and structural checks. Commands require Python 3.9 or later and the sibling Builder scripts. Audit commands support a repository root, root-relative scope, and include and exclude globs. Quote globs to avoid shell expansion. They print JSON with exit zero for no findings, one for findings or incomplete coverage, and two for invalid input. Reference Scan matches are candidates needing classification. The guarded text edit helper previews by default and applies only explicit fingerprinted edits when instructed. Review skipped paths and distinguish static checks from semantic review and full format validation.
+Use the selected guide's Python command for repeatable discovery and structural checks. Commands require Python 3.9 or later and the sibling Builder scripts. Audit commands support a repository root, root-relative scope, and include and exclude globs. Quote globs to avoid shell expansion. They print JSON with exit zero for no findings, one for findings or incomplete coverage, and two for invalid input. `scan` matches from Cascade and Harmonize are candidates needing classification. Their `edit` subcommand previews by default and applies only explicit fingerprinted edits when instructed. Review skipped paths and distinguish static checks from semantic review and full format validation.
 
 ## Routes
 

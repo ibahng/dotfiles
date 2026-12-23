@@ -9,7 +9,7 @@ An audit is read-only. Repair or migration requests authorize edits within the s
 ## Inputs and prerequisites
 
 - Identify the canonical source, selected package or collection, target client when relevant, and whether the request is an audit or a repair. Inspect repository guidance and existing user changes first.
-- Read Skill Builder's layout, writing, and validation standards before evaluating a package. The shared outline definitions live in `agents/skills/builder/scripts/skill_builder.py`; the sibling Builder scripts must be available to the audit command.
+- Read Skill Builder's layout, writing, and validation standards before evaluating a package. The shared outline definitions live in `agents/skills/builder/scripts/skill_builder.py` and the script layout rules in `agents/skills/builder/scripts/supp/script_layout.py`; the sibling Builder scripts must be available to the audit command.
 - Use the current skill, its callers, supporting scripts, verified commands, examples, and prior user decisions to establish intended behavior. Capture a representative request, a near miss, an edge case, and a successful result. Inspect available evidence before asking for a consequential missing decision.
 - Commands require Python 3.9 or later. A full Agent Skills validator and a target-client trace are optional additional checks; report their absence rather than claiming they ran.
 
@@ -20,7 +20,7 @@ An audit is read-only. Repair or migration requests authorize edits within the s
 Run the static audit on the actual package or collection directory:
 
 ```sh
-python3 "/path/to/janitor/scripts/skill_audit.py" --root "/path/to/repository" --scope "agents/skills/<skill>"
+python3 "/path/to/janitor/scripts/skill_janitor.py" --root "/path/to/repository" --scope "agents/skills/<skill>"
 ```
 
 Use root-relative `--include` and `--exclude` globs to bound discovery. Select a directory containing `SKILL.md`, not just its references directory. Exclude workflow packages from this audit and use Workflow Janitor for their different phase outlines. Review skipped paths and the reported `skill_files` inventory before claiming coverage.
@@ -39,7 +39,7 @@ Use exactly these H2 sections, in this order. Use H3 headings for subdivisions. 
 | Router `SKILL.md` | Purpose; When to use; Shared rules; Routes; Output |
 | Reference procedure | Purpose; Inputs and prerequisites; Procedure; Verification; Output |
 
-These are local authoring standards shared with Builder, not universal Agent Skills requirements. The script imports Builder's outline definitions and reports missing, duplicated, unexpected, out-of-order, and empty sections. It also checks openings, names, direct router links, and filesystem references throughout the package Markdown. Review the path audit described below. Use Reference Scan for known obsolete names or paths when migration evidence calls for it.
+These are local authoring standards shared with Builder, not universal Agent Skills requirements. The script imports Builder's outline definitions and reports missing, duplicated, unexpected, out-of-order, and empty sections. It also checks openings, names, direct router links, and filesystem references throughout the package Markdown. Review the path audit described below. Use the Cascade `scan` subcommand for known obsolete names or paths when migration evidence calls for it.
 
 ### 3. Find and resolve obsolete filesystem references
 
@@ -77,7 +77,16 @@ Apply Skill Builder's repeatable-work requirement to every existing procedure an
 
 In repair mode, implement or extend the appropriate tested helper for deterministic work within the authorized scope. Replace repetitive instructions with the invocation, explicit inputs, expected output, and handling of errors or uncertain results. Reuse existing commands and templates when sufficient. Keep authorization decisions and interpretation of ambiguous evidence in the model. Verify the helper's normal and failure behavior and preserve the existing skill's purpose, prerequisites, permissions, and outputs. For an audit, report concrete automation opportunities and explain any meaningful repeatable work that cannot practically be scripted.
 
-### 6. Check Python test placement
+### 6. Check script placement, names, and tests
+
+Apply Skill Builder's script layout. The audit reports, with a suggested path where one is clear:
+
+- Code in `scripts/` that the instructions never run or that only defines code to import. It belongs in `scripts/supp/`.
+- Commands inside `scripts/supp/`, and code in any other subdirectory of `scripts/`.
+- A command whose name differs from the reference procedure that runs it in a router, or from the skill directory in a flat skill. Hyphens become underscores.
+- A procedure that does not run its same-named script, and several scripts competing for one procedure.
+
+Confirm each finding against the callers. A script that no instruction mentions may be a helper, an undocumented command, or obsolete. In repair mode, move helpers to `scripts/supp/`, creating the directory only when a helper needs it. Rename a mismatched command after its reference procedure or flat skill directory, combine several commands for one procedure as subcommands, and give procedures that share a command their own same-named commands over shared code in `scripts/supp/`. Update imports, tests, documented invocations, and callers in other skills, then rerun the tests of every skill that imports the moved code.
 
 Use the script's shared Builder test-layout checks to identify Python test files or embedded test functions, unittest cases, and test runners outside the owning skill's scripts/tests directory. Keep regression tests in files named test_<name>.py. The inspection parses sources without importing or executing them. Naming and conventional AST patterns identify candidates; review unconventional or aliased test frameworks separately. Confirm that runtime validation remains in the helper and that extracted regression cases can import and exercise it.
 

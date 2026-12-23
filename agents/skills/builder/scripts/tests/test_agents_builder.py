@@ -11,7 +11,7 @@ SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
 from agents_builder import outline_issues, render
 
-AUDIT = SCRIPTS.parent.parent / "janitor/scripts/agents_audit.py"
+AUDIT = SCRIPTS.parent.parent / "janitor/scripts/agents_janitor.py"
 
 
 class AgentsFormat(unittest.TestCase):

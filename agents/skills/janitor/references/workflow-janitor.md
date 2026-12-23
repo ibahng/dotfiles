@@ -15,7 +15,7 @@ Identify the workflow package or collection, canonical skill root, current phase
 Run:
 
 ```sh
-python3 "/path/to/janitor/scripts/workflow_audit.py" --root "/path/to/repository" --scope ".agents/skills"
+python3 "/path/to/janitor/scripts/workflow_janitor.py" --root "/path/to/repository" --scope ".agents/skills"
 ```
 
 Select the actual skill root or the target workflow directory. Root-relative include and exclude globs select the discovery scope. Once a workflow is selected, the shared validator checks its complete router and phase set, including unlinked phase files. The path scanner also checks filesystem mentions in discovered workflow Markdown. Review skipped files, the package inventory, and any uncertain path candidates.
@@ -29,6 +29,7 @@ Workflow Janitor uses the same structural checks as Workflow Builder, including:
 - Phase title, no frontmatter, and the exact Inputs, Domain procedure, Outputs, Verification, and Review gate sections in order.
 - Nonempty output and verification bullets, valid input bullets or the explicit inapplicable marker, and a single-line review rule or explicit marker.
 - One canonical relative domain-procedure link to a valid entrypoint or directly routed reference owned by an external non-workflow skill.
+- Commands named in the workflow instructions at the top of `scripts/`, with import-only helpers in `scripts/supp/`.
 
 The report locates individual findings by source path. A missing dependency is a concrete defect. Dynamic paths and missing examples, generated outputs, or runtime inputs may require judgment. Confirm their purpose before modifying instructions.
 

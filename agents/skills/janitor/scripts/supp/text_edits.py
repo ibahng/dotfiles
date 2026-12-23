@@ -1,13 +1,11 @@
 """Preview or apply explicitly scoped, fingerprinted text edits."""
 
-import argparse
 import hashlib
 import json
 import re
 import sys
 from pathlib import Path
 
-sys.dont_write_bytecode = True
 from janitor_io import BuildError, inside, prose_lines
 from builder_io import Changes, read_text, writer_lock
 
@@ -75,12 +73,14 @@ def plan_edits(root, spec):
     return plan
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def configure(parser):
     parser.add_argument("--root", required=True, type=Path)
     parser.add_argument("--spec", required=True, help="JSON plan file, or - for stdin")
     parser.add_argument("--apply", action="store_true", help="apply the previewed edits")
-    args = parser.parse_args()
+    parser.set_defaults(handler=lambda args: execute(parser, args))
+
+
+def execute(parser, args):
     try:
         root = args.root.expanduser().resolve(strict=True)
         source = sys.stdin.read() if args.spec == "-" else Path(args.spec).read_text(encoding="utf-8")
@@ -100,7 +100,3 @@ def main():
     except (OSError, ValueError, RuntimeError) as error:
         parser.error(str(error))
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

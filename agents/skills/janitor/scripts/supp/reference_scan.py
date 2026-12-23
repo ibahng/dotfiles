@@ -1,10 +1,8 @@
 """Find explicit rename or convention candidates in text and path names."""
 
 import re
-import sys
 
-sys.dont_write_bytecode = True
-from janitor_io import inside, run
+from janitor_io import inside
 from text_edits import digest
 from builder_io import relative_link
 from pathlib import Path
@@ -115,7 +113,3 @@ def audit(report, scope, args):
     for directory in report.directories:
         if directory not in seen_paths and any(pattern.search(directory.name) for pattern in patterns):
             report.finding(directory, "Matching directory name", kind="path")
-
-
-if __name__ == "__main__":
-    raise SystemExit(run(__doc__, configure, audit))

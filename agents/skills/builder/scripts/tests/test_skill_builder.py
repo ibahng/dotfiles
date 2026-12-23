@@ -118,6 +118,85 @@ class SkillOutlines(unittest.TestCase):
                 self.run_builder(root, spec, "--apply", success=False)
                 self.assertFalse((root / ".agents").exists())
 
+    def reference_with_code(self):
+        spec = self.spec("reference", "domain")
+        spec["reference"] = "sort-items"
+        spec["sections"]["Procedure"] = "Run `python3 scripts/sort_items.py`."
+        spec["script"] = {"content": (
+            "import sys\nfrom pathlib import Path\n"
+            "sys.path.insert(0, str(Path(__file__).resolve().parent / 'supp'))\n"
+            "from shared import LABEL\n\nif __name__ == '__main__':\n    print(LABEL)\n")}
+        spec["helpers"] = [{"filename": "shared.py", "content": "LABEL = 'sorted'"}]
+        return spec
+
+    def domain(self, root):
+        router = self.spec("router", "domain")
+        router["sections"]["Routes"] = "To sort, read [Sort](references/sort-items.md)."
+        self.run_builder(root, router, "--apply")
+        return root / ".agents/skills/domain/scripts"
+
+    def test_script_is_named_after_procedure_with_helpers_in_supp(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            scripts = self.domain(root)
+            self.assertFalse(scripts.exists())
+            spec = self.reference_with_code()
+            self.run_builder(root, spec)
+            self.assertFalse(scripts.exists())
+            self.run_builder(root, spec, "--apply")
+            self.assertEqual({p.relative_to(scripts).as_posix() for p in scripts.rglob("*") if p.is_file()},
+                             {"sort_items.py", "supp/shared.py"})
+            result = subprocess.run([sys.executable, "-B", str(scripts / "sort_items.py")],
+                                    text=True, capture_output=True)
+            self.assertEqual(result.stdout, "sorted\n", result.stderr)
+            self.run_builder(root, spec, "--check")
+
+    def test_supp_is_created_only_for_helpers(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            spec = self.spec("flat", "count-items")
+            spec["sections"]["Procedure"] = "Run `python3 scripts/count_items.py`."
+            spec["script"] = {"content": "print(1)"}
+            self.run_builder(root, spec, "--apply")
+            scripts = root / ".agents/skills/count-items/scripts"
+            self.assertEqual([p.name for p in scripts.iterdir()], ["count_items.py"])
+            self.run_builder(root, spec, "--check")
+
+    def test_invalid_scripts_are_rejected_before_writes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            scripts = self.domain(root)
+            command = "if __name__ == '__main__':\n    print(1)"
+            for label, changes in {
+                "not invoked": {"sections": self.spec("reference", "domain")["sections"]},
+                "import only": {"script": {"content": "VALUE = 1"}},
+                "chosen name": {"script": {"content": command, "filename": "other.py"}},
+                "bad syntax": {"script": {"content": "if"}},
+                "runnable helper": {"helpers": [{"filename": "shared.py", "content": command}]},
+                "nested helper": {"helpers": [{"filename": "../shared.py", "content": "VALUE = 1"}]},
+            }.items():
+                with self.subTest(label):
+                    self.run_builder(root, {**self.reference_with_code(), **changes}, "--apply", success=False)
+                    self.assertFalse(scripts.exists())
+            router = self.spec("router", "other")
+            router["script"] = {"content": command}
+            self.run_builder(root, router, "--apply", success=False)
+
+    def test_check_rejects_misplaced_and_misnamed_scripts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            scripts = self.domain(root)
+            spec = self.reference_with_code()
+            self.run_builder(root, spec, "--apply")
+            guide = scripts.parent / "references/sort-items.md"
+            original = guide.read_text()
+            (scripts / "supp/shared.py").rename(scripts / "shared.py")
+            self.assertIn("scripts/supp/shared.py", self.run_builder(root, spec, "--check", success=False).stderr)
+            (scripts / "shared.py").rename(scripts / "supp/shared.py")
+            (scripts / "sort_items.py").rename(scripts / "sorter.py")
+            guide.write_text(original.replace("sort_items.py", "sorter.py"))
+            self.assertIn("scripts/sort_items.py", self.run_builder(root, spec, "--check", success=False).stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

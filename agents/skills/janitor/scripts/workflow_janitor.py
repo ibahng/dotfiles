@@ -1,15 +1,13 @@
 """Audit workflow packages with Builder's shared structural and dependency checks."""
 
 import sys
+from pathlib import Path
 
 sys.dont_write_bytecode = True
-from janitor_io import run
+sys.path.insert(0, str(Path(__file__).resolve().parent / "supp"))
+from janitor_io import audit_command, run
 from path_audit import audit_paths
 from workflow_builder import PHASE_SECTIONS, ROUTER_SECTIONS, workflow_issues
-
-
-def configure(parser):
-    pass
 
 
 def audit(report, scope, args):
@@ -41,4 +39,4 @@ def audit(report, scope, args):
 
 
 if __name__ == "__main__":
-    raise SystemExit(run(__doc__, configure, audit))
+    raise SystemExit(run(__doc__, audit_command(audit)))

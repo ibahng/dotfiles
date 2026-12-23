@@ -9,7 +9,8 @@ import re
 import sys
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "builder/scripts"))
+BUILDER_SCRIPTS = Path(__file__).resolve().parents[3] / "builder/scripts"
+sys.path[:0] = [str(BUILDER_SCRIPTS), str(BUILDER_SCRIPTS / "supp")]
 from builder_io import BuildError, inside, markdown_targets, prose_lines
 
 SKIP = {".git", ".venv", "venv", "node_modules", "__pycache__", ".cache", ".pytest_cache", "build", "dist", "target", "vendor"}
@@ -93,14 +94,37 @@ def local_target(source, destination, root):
     return target
 
 
-def run(description, configure, audit):
+def audit_command(audit, configure=None):
+    """Return a parser setup function for a read-only scoped audit."""
+    def setup(parser):
+        parser.add_argument("--root", type=Path, required=True, help="repository root")
+        parser.add_argument("--scope", default=".", help="directory relative to root")
+        parser.add_argument("--include", action="append", help="root-relative glob; repeatable")
+        parser.add_argument("--exclude", action="append", default=[], help="root-relative exclusion glob; repeatable")
+        if configure:
+            configure(parser)
+        parser.set_defaults(handler=lambda args: execute_audit(parser, args, audit))
+    return setup
+
+
+def run(description, setup):
     parser = argparse.ArgumentParser(description=description)
-    parser.add_argument("--root", type=Path, required=True, help="repository root")
-    parser.add_argument("--scope", default=".", help="directory relative to root")
-    parser.add_argument("--include", action="append", help="root-relative glob; repeatable")
-    parser.add_argument("--exclude", action="append", default=[], help="root-relative exclusion glob; repeatable")
-    configure(parser)
+    setup(parser)
     args = parser.parse_args()
+    return args.handler(args)
+
+
+def run_commands(description, commands):
+    """Dispatch subcommands given as name: (help, parser setup function)."""
+    parser = argparse.ArgumentParser(description=description)
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    for name, (summary, setup) in commands.items():
+        setup(subparsers.add_parser(name, help=summary, description=summary))
+    args = parser.parse_args()
+    return args.handler(args)
+
+
+def execute_audit(parser, args, audit):
     try:
         root = args.root.expanduser().resolve(strict=True)
         scope = inside(root, args.scope)

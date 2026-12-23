@@ -9,7 +9,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'builder/scripts'))
 from skill_builder import OUTLINES, render_reference, render_sections, render_skill
 
-SCRIPT = Path(__file__).resolve().parents[1] / 'skill_audit.py'
+SCRIPT = Path(__file__).resolve().parents[1] / 'skill_janitor.py'
 
 
 def document(layout, name='example', overrides=None):
@@ -142,6 +142,67 @@ class SkillAudit(unittest.TestCase):
             self.assertEqual({item["path"] for item in findings},
                              {"example/scripts/test_misplaced.py", "example/scripts/helper.py"})
             self.assertTrue(any(item["embedded_tests"] for item in findings))
+
+    def test_script_layout_findings_and_suggestions(self):
+        command = "if __name__ == '__main__':\n    print(1)\n"
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.write(root, "domain/SKILL.md", document("router", "domain", {
+                "Routes": "Read [Task](references/task.md) or [Sort](references/sort-items.md)."}))
+            self.write(root, "domain/references/task.md", document("reference", overrides={
+                "Procedure": "Run `python3 scripts/task.py`, then `python3 scripts/supp/hidden.py`."}))
+            self.write(root, "domain/references/sort-items.md", document("reference", overrides={
+                "Procedure": "Run `python3 scripts/sorter.py`."}))
+            for name in ("task.py", "sorter.py", "supp/hidden.py", "lib/other.py"):
+                self.write(root, "domain/scripts/" + name, command)
+            self.write(root, "domain/scripts/constants.py", "VALUE = 1\n")
+            self.write(root, "domain/scripts/supp/shared.py", "VALUE = 1\n")
+            status, report = self.run_audit(root)
+            self.assertEqual(status, 1)
+            self.assertEqual({f["path"]: f.get("suggested") for f in report["findings"]}, {
+                "domain/scripts/sorter.py": "scripts/sort_items.py",
+                "domain/scripts/constants.py": "scripts/supp/constants.py",
+                "domain/scripts/supp/hidden.py": None,
+                "domain/scripts/lib/other.py": None})
+
+    def test_one_script_per_procedure_and_shared_commands(self):
+        command = "if __name__ == '__main__':\n    print(1)\n"
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.write(root, "domain/SKILL.md", document("router", "domain", {
+                "Routes": "Read [Task](references/task.md) or [Sort](references/sort.md)."}))
+            self.write(root, "domain/references/task.md", document("reference", overrides={
+                "Procedure": "Run `python3 scripts/task.py`, `bash scripts/task.sh`, and `python3 scripts/both.py`."}))
+            self.write(root, "domain/references/sort.md", document("reference", overrides={
+                "Procedure": "Run `python3 scripts/both.py`."}))
+            for name in ("task.py", "task.sh", "both.py", "sort.py"):
+                self.write(root, "domain/scripts/" + name, command)
+            _, report = self.run_audit(root)
+            messages = {f["path"].rsplit("/", 1)[1]: f["message"] for f in report["findings"]}
+            self.assertEqual(set(messages), {"task.sh", "both.py", "sort.py"})
+            self.assertIn("subcommands", messages["task.sh"])
+            self.assertIn("give each procedure its own", messages["both.py"])
+
+    def test_flat_script_is_named_after_skill_directory(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            scripts = root / "sort-items/scripts"
+
+            def audit_with(*names):
+                self.write(root, "sort-items/SKILL.md", document("flat", "sort-items", {
+                    "Procedure": " ".join(f"Run `python3 scripts/{name}`." for name in names)}))
+                for path in scripts.glob("*.py"):
+                    path.unlink()
+                for name in names:
+                    self.write(root, f"sort-items/scripts/{name}", "print(1)\n")
+                return self.run_audit(root)[1]["findings"]
+
+            self.assertEqual(audit_with("sort_items.py"), [])
+            self.assertEqual([f.get("suggested") for f in audit_with("sorter.py")], ["scripts/sort_items.py"])
+            for names in (("sort_items.py", "extra.py"), ("first.py", "second.py")):
+                findings = audit_with(*names)
+                self.assertEqual({f["path"].rsplit("/", 1)[1] for f in findings}, set(names) - {"sort_items.py"})
+                self.assertTrue(all("subcommands of sort_items.py" in f["message"] for f in findings))
 
 
 if __name__ == '__main__':

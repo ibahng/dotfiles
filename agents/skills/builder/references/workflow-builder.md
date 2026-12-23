@@ -46,7 +46,7 @@ Every phase file has an H1 containing its phase number and title, no YAML frontm
 | Verification | At least one concrete check, one bullet per item. |
 | Review gate | One line with the required review rule, or `None required.` if no review is required. |
 
-Use single-line items and meaningful names. Phase names are unique within the workflow. Every Markdown phase reference is linked exactly once. Put supplementary workflow helpers or data in scripts or assets rather than placing unrelated procedures among the phase files.
+Use single-line items and meaningful names. Phase names are unique within the workflow. Every Markdown phase reference is linked exactly once. Put coordination commands named in the phase instructions in `scripts/`, their import-only helpers in `scripts/supp/`, and data in `assets/` rather than placing unrelated procedures among the phase files. Create `scripts/supp/` only when a helper needs it. Phases delegate to domain skills, so workflow scripts do not need to match phase names.
 
 ### Generate the package
 
@@ -91,7 +91,7 @@ The script owns the standard rule text. The chosen phase inputs, outputs, review
 
 ## Verification
 
-Run the same command with `--check` and the identifying fields `name` and any custom `skills_dir`. Workflow Janitor imports the identical validation logic and reports all findings by source path. The checks cover the workflow directory and entrypoint, the router's exact sections and shared rules, direct ordered phase links, unique phase names, missing and unlinked files, phase titles and sections, nonempty bullets and markers, domain-procedure links and valid external skill ownership, and single-line review gates. The script checks the presence and format of a review rule; its suitability and enforcement require behavioral review.
+Run the same command with `--check` and the identifying fields `name` and any custom `skills_dir`. Workflow Janitor imports the identical validation logic and reports all findings by source path. The checks cover the workflow directory and entrypoint, the router's exact sections and shared rules, direct ordered phase links, unique phase names, missing and unlinked files, phase titles and sections, nonempty bullets and markers, domain-procedure links and valid external skill ownership, single-line review gates, and script and helper placement. The script checks the presence and format of a review rule; its suitability and enforcement require behavioral review.
 
 Use the full Agent Skills validator when available. Walk through a fresh start, resume after approval, an output awaiting review, an explicit phase with missing prerequisites, a phase without a required review, a failed phase, a changed approved output, and a completed run. Confirm that inputs, outputs, and review decisions belong to the same run and that dependent work remains blocked until its requirements are met. Use isolated inputs or target-client traces where appropriate and state which checks actually ran.
 

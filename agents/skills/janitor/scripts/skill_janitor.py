@@ -2,12 +2,15 @@
 
 import re
 import sys
+from pathlib import Path
 
 sys.dont_write_bytecode = True
-from janitor_io import local_target, markdown_targets, prose_lines, run
+sys.path.insert(0, str(Path(__file__).resolve().parent / "supp"))
+from janitor_io import audit_command, local_target, markdown_targets, prose_lines, run
 from skill_builder import OUTLINES, check_entry, check_reference, outline_issues
 from path_audit import audit_paths
 from python_tests import script_test_issues
+from script_layout import is_script_source, layout_issues
 
 
 def configure(parser):
@@ -54,6 +57,7 @@ def audit(report, scope, args):
                                other=str(names[name].relative_to(report.root)))
             else:
                 names[name] = entry
+        documents_by_path = {entry: text}
         if layout == "flat" and references:
             report.finding(entry, "Flat skill has reference Markdown files; review architecture before repairing")
         direct_targets = set()
@@ -65,12 +69,18 @@ def audit(report, scope, args):
             reference = report.text(path)
             if reference is None:
                 continue
+            documents_by_path[path] = reference
             inventory.append({"path": str(path.relative_to(report.root)), "type": "reference",
                               "classification": "reference Markdown; confirm it is a procedure rather than supporting data",
                               "expected_sections": list(OUTLINES["reference"])})
             check_document(report, path, entry.parent, reference, "reference")
             if path.resolve() not in direct_targets:
                 report.finding(path, "Reference has no direct entrypoint link; classify as a procedure or supporting document")
+
+        sources = {path: source for path in sorted(owned) if is_script_source(entry.parent, path)
+                   and (source := report.text(path)) is not None}
+        for issue in layout_issues(entry.parent, sources, documents_by_path, layout):
+            report.finding(**issue)
 
         for path in documents:
             if path in references:
@@ -96,4 +106,4 @@ def check_document(report, path, package, text, layout):
 
 
 if __name__ == "__main__":
-    raise SystemExit(run(__doc__, configure, audit))
+    raise SystemExit(run(__doc__, audit_command(audit, configure)))

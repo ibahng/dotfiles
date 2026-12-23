@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parents[1]
-AUDIT = SCRIPTS.parent.parent / "janitor/scripts/workflow_audit.py"
+AUDIT = SCRIPTS.parent.parent / "janitor/scripts/workflow_janitor.py"
 BUILDER = SCRIPTS / "workflow_builder.py"
 
 
@@ -129,6 +129,22 @@ class Workflows(unittest.TestCase):
             spec["phases"][0]["review"] = "Wait for approval."
             spec["phases"][1]["name"] = "gather"
             self.run_builder(root, spec, "--apply", success=False)
+
+    def test_helper_placement(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            spec, package, _ = self.fixture(root)
+            self.run_builder(root, spec, "--apply")
+            helper = package / "scripts/shared.py"
+            helper.parent.mkdir()
+            helper.write_text("VALUE = 1\n")
+            self.run_builder(root, spec, "--check", success=False)
+            _, report = self.audit(root)
+            self.assertIn("scripts/supp/shared.py", [f.get("suggested") for f in report["findings"]])
+            (package / "scripts/supp").mkdir()
+            helper.rename(package / "scripts/supp/shared.py")
+            self.run_builder(root, spec, "--check")
+            self.assertEqual(self.audit(root)[0], 0)
 
 
 if __name__ == "__main__":

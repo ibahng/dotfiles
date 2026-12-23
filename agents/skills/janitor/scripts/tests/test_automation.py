@@ -11,8 +11,8 @@ SCRIPTS = Path(__file__).resolve().parents[1]
 
 
 class JanitorAutomation(unittest.TestCase):
-    def invoke(self, script, root, *args, spec=None):
-        return subprocess.run([sys.executable, str(SCRIPTS / script), "--root", str(root), *args],
+    def invoke(self, script, command, root, *args, spec=None):
+        return subprocess.run([sys.executable, str(SCRIPTS / script), command, "--root", str(root), *args],
                               input=json.dumps(spec) if spec is not None else None,
                               capture_output=True, text=True)
 
@@ -26,7 +26,7 @@ class JanitorAutomation(unittest.TestCase):
             (old / "page.md").write_text("[Root](../../root.md)\n")
             (root / "archive/deep").mkdir(parents=True)
             args = ("--old-path", "docs/old", "--new-path", "archive/deep/new")
-            result = self.invoke("reference_scan.py", root, *args)
+            result = self.invoke("cascade.py", "scan", root, *args)
             self.assertEqual(result.returncode, 1, result.stderr)
             report = json.loads(result.stdout)
             self.assertEqual(report["move"]["status"], "ready_for_review")
@@ -37,7 +37,7 @@ class JanitorAutomation(unittest.TestCase):
             self.assertIn("docs/old/page.md", report["fingerprints"])
             self.assertTrue(old.is_dir())
             (root / "archive/deep/NEW").mkdir()
-            report = json.loads(self.invoke("reference_scan.py", root, *args).stdout)
+            report = json.loads(self.invoke("cascade.py", "scan", root, *args).stdout)
             self.assertEqual(report["move"]["status"], "collision")
 
     def test_heading_plan_preview_apply_and_conflicts(self):
@@ -51,23 +51,23 @@ class JanitorAutomation(unittest.TestCase):
             second.write_text("## Old\ntext\n")
             ambiguous.write_text("## Old\nA\n## New\nB\n")
             args = ("--rename-heading", "## Old", "## New")
-            result = self.invoke("convention_check.py", root, *args)
+            result = self.invoke("harmonize.py", "check", root, *args)
             report = json.loads(result.stdout)
             self.assertEqual(report["convention_counts"]["convertible"], 2)
             self.assertEqual(report["convention_counts"]["ambiguous"], 1)
-            preview = self.invoke("text_edits.py", root, "--spec", "-", spec=report)
+            preview = self.invoke("harmonize.py", "edit", root, "--spec", "-", spec=report)
             self.assertEqual(preview.returncode, 0, preview.stderr)
             self.assertEqual(first.read_bytes(), before)
             second.write_text("## Old\nChanged since scan\n")
-            result = self.invoke("text_edits.py", root, "--spec", "-", "--apply", spec=report)
+            result = self.invoke("harmonize.py", "edit", root, "--spec", "-", "--apply", spec=report)
             self.assertNotEqual(result.returncode, 0)
             self.assertEqual(first.read_bytes(), before)
-            report = json.loads(self.invoke("convention_check.py", root, *args).stdout)
-            result = self.invoke("text_edits.py", root, "--spec", "-", "--apply", spec=report)
+            report = json.loads(self.invoke("harmonize.py", "check", root, *args).stdout)
+            result = self.invoke("harmonize.py", "edit", root, "--spec", "-", "--apply", spec=report)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(first.read_bytes(), before.replace(b"## Old", b"## New", 1))
             self.assertIn("## Old", ambiguous.read_text())
-            report = json.loads(self.invoke("convention_check.py", root, *args).stdout)
+            report = json.loads(self.invoke("harmonize.py", "check", root, *args).stdout)
             self.assertEqual(report["edit_plan"]["files"], [])
             self.assertEqual(report["convention_counts"]["conforming"], 2)
 
@@ -76,26 +76,26 @@ class JanitorAutomation(unittest.TestCase):
             root = Path(temporary)
             (root / "live.md").write_text("Project Atlas\n")
             (root / "history.md").write_text("Project Atlas\n")
-            report = json.loads(self.invoke("reference_scan.py", root, "--term", "Project Atlas").stdout)
+            report = json.loads(self.invoke("cascade.py", "scan", root, "--term", "Project Atlas").stdout)
             spec = {"files": [{"path": "live.md", "sha256": report["fingerprints"]["live.md"],
                                "edits": [{"old": "Project Atlas", "new": "Atlas Initiative", "count": 1}]}]}
-            result = self.invoke("text_edits.py", root, "--spec", "-", "--apply", spec=spec)
+            result = self.invoke("cascade.py", "edit", root, "--spec", "-", "--apply", spec=spec)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual((root / "live.md").read_text(), "Atlas Initiative\n")
             self.assertEqual((root / "history.md").read_text(), "Project Atlas\n")
-            self.assertNotEqual(self.invoke("text_edits.py", root, "--spec", "-", "--apply", spec=spec).returncode, 0)
+            self.assertNotEqual(self.invoke("cascade.py", "edit", root, "--spec", "-", "--apply", spec=spec).returncode, 0)
 
     def test_heading_order_contents_and_empty_scope(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             (root / "guide.md").write_text("## Second\n\n## First\nContent.\n")
-            result = self.invoke("convention_check.py", root, "--heading", "## First", "--heading",
+            result = self.invoke("harmonize.py", "check", root, "--heading", "## First", "--heading",
                                  "## Second", "--exact-headings", "--nonempty-headings")
             report = json.loads(result.stdout)
             self.assertEqual(result.returncode, 1)
             self.assertTrue(any(f["message"] == "Heading outline differs" for f in report["findings"]))
             self.assertTrue(any(f["message"] == "Required heading has no content" for f in report["findings"]))
-            self.assertEqual(self.invoke("convention_check.py", root, "--include", "none/*.md",
+            self.assertEqual(self.invoke("harmonize.py", "check", root, "--include", "none/*.md",
                                          "--heading", "## First").returncode, 1)
 
 

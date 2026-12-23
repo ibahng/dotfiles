@@ -1,8 +1,10 @@
 """Plan, create, and verify repository directories and AGENTS.md guidance."""
 
 import sys
+from pathlib import Path
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent / "supp"))
 
 from agents_builder import check_agents, local_link_issues, plan_agents
 from builder_io import BuildError, Changes, command, inside, lines, require_text

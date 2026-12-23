@@ -1,10 +1,14 @@
-"""Check exact required headings and text and forbidden patterns in scoped files."""
+"""Check a convention, find old patterns, and apply reviewed conversions."""
 
 import re
 import sys
+from pathlib import Path
 
 sys.dont_write_bytecode = True
-from janitor_io import prose_lines, run
+sys.path.insert(0, str(Path(__file__).resolve().parent / "supp"))
+from janitor_io import audit_command, prose_lines, run_commands
+import reference_scan
+import text_edits
 from text_edits import digest, transform
 
 
@@ -88,4 +92,8 @@ def audit(report, scope, args):
 
 
 if __name__ == "__main__":
-    raise SystemExit(run(__doc__, configure, audit))
+    raise SystemExit(run_commands(__doc__, {
+        "check": ("check exact headings, required text, and forbidden patterns", audit_command(audit, configure)),
+        "scan": ("find known old patterns", audit_command(reference_scan.audit, reference_scan.configure)),
+        "edit": ("preview or apply a reviewed edit plan", text_edits.configure),
+    }))

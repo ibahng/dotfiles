@@ -2,8 +2,10 @@
 
 import re
 import sys
+from pathlib import Path
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent / "supp"))
 
 from builder_io import (
     BuildError, Changes, command, inside, lines, links_to,

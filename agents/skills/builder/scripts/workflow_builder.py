@@ -6,11 +6,13 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent / "supp"))
 
 from builder_io import (
     BuildError, Changes, bullet_section, command, inside, lines, links_to, markdown_targets,
     prose_lines, relative_link, require_text, single_line, slug,
 )
+from script_layout import layout_issues, package_contents
 from skill_builder import check_entry, check_reference, render_skill, skill_dir
 
 
@@ -356,6 +358,7 @@ def workflow_issues(root, package):
             row, index = linked[path.name]
             if row != phase_link(title, path.name, index):
                 add(entry, [{"message": "Router phase label must match the phase title", "destination": "references/" + path.name}])
+    findings.extend(layout_issues(package, *package_contents(package), "workflow"))
     return findings
 
 
