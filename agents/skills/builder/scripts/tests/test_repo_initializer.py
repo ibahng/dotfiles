@@ -102,6 +102,47 @@ class RepositoryInitializer(unittest.TestCase):
             self.run_initializer(root, spec, "--check", success=False)
             self.run_initializer(root, spec, "--apply", success=False)
 
+    def test_claude_folder_links_to_agents_skills(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            spec = self.spec()
+            self.assertIn("../.agents/skills", self.run_initializer(root, spec).stdout)
+            self.assertFalse((root / ".claude").exists())
+            self.run_initializer(root, spec, "--apply")
+            link = root / ".claude/skills"
+            self.assertFalse((root / ".claude").is_symlink())
+            self.assertEqual(link.readlink(), Path("../.agents/skills"))
+            (root / ".agents/skills/example").mkdir()
+            self.assertTrue((link / "example").is_dir())
+            self.run_initializer(root, spec, "--apply")
+            self.run_initializer(root, spec, "--check")
+            link.unlink()
+            self.run_initializer(root, spec, "--check", success=False)
+
+    def test_existing_claude_skills_are_preserved(self):
+        for kind in ("folder", "other link", "linked parent"):
+            with self.subTest(kind), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                (root / "other").mkdir()
+                if kind == "linked parent":
+                    (root / ".claude").symlink_to("other")
+                else:
+                    (root / ".claude").mkdir()
+                    if kind == "folder":
+                        (root / ".claude/skills").mkdir()
+                    else:
+                        (root / ".claude/skills").symlink_to("../other")
+                self.run_initializer(root, self.spec(), "--apply", success=False)
+                self.assertFalse((root / ".agents").exists())
+
+    def test_custom_skill_root_gets_no_claude_link(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            spec = {**self.spec(), "skills_dir": "agents/skills"}
+            self.run_initializer(root, spec, "--apply")
+            self.assertFalse((root / ".claude").exists())
+            self.run_initializer(root, spec, "--check")
+
 
 if __name__ == "__main__":
     unittest.main()

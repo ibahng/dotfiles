@@ -10,3 +10,7 @@ gemini/
 agent_sessions/
 .DS_Store
 
+
+# Claude Code local state
+.claude/settings.local.json
+.claude/worktrees/

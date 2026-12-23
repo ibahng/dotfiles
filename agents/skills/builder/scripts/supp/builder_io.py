@@ -105,6 +105,13 @@ def bullet_section(title, items):
     return f"## {title}\n\n" + "\n".join(f"- {item}" for item in items)
 
 
+def check_link(path, target, required=True):
+    if path.is_symlink() and os.readlink(path) == target:
+        return
+    if required or path.is_symlink() or path.exists():
+        raise BuildError(f"Expected a symbolic link to {target}: {path}")
+
+
 @dataclass
 class Write:
     previous: str
@@ -116,6 +123,7 @@ class Changes:
         self.root = root
         self.directories = set()
         self.files = {}
+        self.links = {}
 
     def directory(self, path):
         while path == self.root or self.root in path.parents:
@@ -123,6 +131,14 @@ class Changes:
                 raise BuildError(f"Directory conflicts with an existing or planned path: {path}")
             self.directories.add(path)
             path = path.parent
+
+    def symlink(self, path, target):
+        """Plan a relative link; an existing path must already be that exact link."""
+        self.directory(path.parent)
+        if path in self.directories or path in self.files:
+            raise BuildError(f"Link conflicts with a planned path: {path}")
+        check_link(path, target, required=False)
+        self.links[path] = target
 
     def current(self, path):
         return self.files[path].text if path in self.files else read_text(path)
@@ -147,6 +163,9 @@ class Changes:
             inside(self.root, str(path.relative_to(self.root)))
             if read_text(path) != item.previous:
                 raise BuildError(f"File changed while planning: {path}. Run the command again.")
+        for path, target in self.links.items():
+            inside(self.root, str(path.parent.relative_to(self.root)))
+            check_link(path, target, required=False)
         for path in sorted(self.directories, key=lambda path: (len(path.parts), path)):
             if not path.exists():
                 if apply:
@@ -154,6 +173,13 @@ class Changes:
                 print(f"{'Created' if apply else 'Would create'} directory {path}")
         for path, item in self.files.items():
             self.write(path, item, apply)
+        for path, target in self.links.items():
+            if path.is_symlink():
+                print(f"Unchanged {path}")
+                continue
+            if apply:
+                path.symlink_to(target, target_is_directory=True)
+            print(f"{'Created' if apply else 'Would create'} link {path} -> {target}")
 
     @staticmethod
     def write(path, item, apply):

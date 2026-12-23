@@ -22,6 +22,9 @@ The required scaffold contains root guidance and a canonical project skill direc
 | --- | --- |
 | Root AGENTS.md | Repository map, navigation links, and repository-specific standards. |
 | Project skill directory | Home for repository-specific Agent Skills. New repositories default to the conventional .agents/skills directory. |
+| `.claude/skills` | Relative link to `../.agents/skills`, so Claude Code loads the same skills. |
+
+Whenever the skill root is `.agents/skills`, the script also creates a real `.claude` directory containing the `skills` link. Author every skill in `.agents/skills`; the link needs no upkeep when skills change. Link only `skills` and keep `.claude` itself a real directory, because Claude Code stores local settings there and refuses to create worktrees when `.claude` is a link. An existing `.claude/skills` that is not this exact link, or a linked `.claude`, stops creation. Review its contents with the user and move any skills into `.agents/skills` before retrying. A custom skill root gets no link.
 
 The script reuses an unambiguous existing conventional skill root. If both conventional locations exist, explicitly select the intended `skills_dir`. Use the same field for a custom location. A symlinked or conflicting target requires resolution before creation. Keep the skills directory empty until there is a useful procedure to capture. Optionally create an empty marker file to preserve the directory in a Git checkout. Add README, ignore files, licenses, Git initialization, or language-specific files only when the agreed project scope calls for them.
 
@@ -64,14 +67,14 @@ The default preview is read-only. It lists missing directories and files, reuses
 
 ### Create the scaffold
 
-Use the same specification with `--apply` when creation is authorized. The script creates directories and standard guidance, protects differing existing files, and writes any requested empty marker. The script uses shared Builder preflight checks and file-writing behavior. Repeating the same initialization reuses the agreed scaffold. Optional project-specific files or Git setup are performed only when the user has requested them, using established commands or templates for repeatable parts.
+Use the same specification with `--apply` when creation is authorized. The script creates directories, the `.claude/skills` link, and standard guidance, protects differing existing files, and writes any requested empty marker. The script uses shared Builder preflight checks and file-writing behavior. Repeating the same initialization reuses the agreed scaffold. Optional project-specific files or Git setup are performed only when the user has requested them, using established commands or templates for repeatable parts.
 
 ## Verification
 
-Run the same command with `--check` and the complete agreed specification. It checks the selected skill root, requested directories, guide structure, nearest-parent Navigation links, local inline Markdown link targets, requested empty marker, and whether the generated content still matches the agreed scaffold. For a later structural check after intentional guidance revisions, provide directory-only entries in the agents list instead of complete guide specifications. Use the same explicit skill-root setting when applicable.
+Run the same command with `--check` and the complete agreed specification. It checks the selected skill root, its `.claude/skills` link, requested directories, guide structure, nearest-parent Navigation links, local inline Markdown link targets, requested empty marker, and whether the generated content still matches the agreed scaffold. For a later structural check after intentional guidance revisions, provide directory-only entries in the agents list instead of complete guide specifications. Use the same explicit skill-root setting when applicable.
 
 Run the shared Agents Janitor audit for the created repository when useful. Compare the actual layout and guidance to the agreed responsibilities, and walk through the placement of a representative artifact. Use isolated fixtures for changes to the initializer, including successful and repeated creation, existing alternate roots, broken proposed links, and conflicting targets. Report which checks ran and any unresolved path or layout decisions.
 
 ## Output
 
-Report the proposed or created root, selected skill directory, component responsibilities, generated or reused guidance, intended parent navigation links, and any requested supporting marker. Summarize verified results, unresolved conflicts, and project-specific setup still required by the request.
+Report the proposed or created root, selected skill directory and its Claude Code link, component responsibilities, generated or reused guidance, intended parent navigation links, and any requested supporting marker. Summarize verified results, unresolved conflicts, and project-specific setup still required by the request.

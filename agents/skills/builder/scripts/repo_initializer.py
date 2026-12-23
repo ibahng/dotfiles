@@ -7,7 +7,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent / "supp"))
 
 from agents_builder import check_agents, local_link_issues, plan_agents
-from builder_io import BuildError, Changes, command, inside, lines, require_text
+from builder_io import BuildError, Changes, check_link, command, inside, lines, require_text
 
 
 def agents_specs(root, spec):
@@ -36,6 +36,13 @@ def skills_directory(root, spec):
         raise BuildError("Multiple conventional skills directories exist; specify skills_dir explicitly")
     directory = existing[0] if existing else candidates[0]
     return inside(root, str(directory.relative_to(root)))
+
+
+def claude_skills_link(root, skills_dir):
+    """Claude Code reads .claude/skills; keep .agents/skills as the only source."""
+    if skills_dir == root / ".agents/skills":
+        return root / ".claude/skills", "../.agents/skills"
+    return None
 
 
 def directory_paths(root, spec, skills_dir=None):
@@ -67,6 +74,9 @@ def build(root, spec):
     keep = keep_marker(spec)
     for directory in directory_paths(root, spec, skills_dir):
         plan.directory(directory)
+    link = claude_skills_link(root, skills_dir)
+    if link:
+        plan.symlink(*link)
     plan_agents(plan, agents_specs(root, spec))
     if keep:
         plan.file(skills_dir / ".gitkeep", "")
@@ -81,6 +91,10 @@ def check(root, spec):
     for directory in directory_paths(root, spec, skills_dir):
         if not directory.is_dir():
             raise BuildError(f"Missing directory: {directory}")
+    link = claude_skills_link(root, skills_dir)
+    if link:
+        inside(root, ".claude")
+        check_link(*link)
     for agent in agents:
         check_agents(root, agent.get("directory", "."))
     if keep:
