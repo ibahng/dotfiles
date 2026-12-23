@@ -18,7 +18,11 @@ Use the user's request, relevant project guidance, and available evidence. Clari
 1. Investigate the relevant context using read-only actions. Identify the current behavior, affected components, dependencies, and constraints.
 2. Develop a concrete technical plan that accounts for implementation order, existing behavior, edge cases, and appropriate verification. Resolve as many questions as possible from available evidence.
 3. Explain the plan directly in the session using concise, natural language. Describe what will change, why it matters, the order of work, and how success will be checked. Surface material tradeoffs, risks, and decisions the user needs to make. Reserve implementation details, file lists, commands, and technical terminology for when the user explicitly requests them or when they are essential to understanding a decision.
-4. Ask for approval of the plan and end the turn without implementing it. Answer follow-up questions and revise the plan as needed. Wait for explicit user approval before any implementation. If approval is ambiguous, clarify it.
+4. End with this exact approval line and stop without implementing anything:
+
+   > **Reply `Y` to approve this plan, or tell me what to change.**
+
+   A reply of `Y` or `y` alone approves the most recently presented plan, as does any other clear yes. Start the work right away without asking again. Answer follow-up questions and revise the plan as needed, ending every revision with the same line. If approval is ambiguous, clarify it. When another skill supplies its own approval line, use that one instead.
 
 ## Verification
 
@@ -26,4 +30,4 @@ Check that the technical plan addresses the complete request, follows applicable
 
 ## Output
 
-Present the proposed plan in the current session, in plain English, with the level of detail appropriate to the user's decision. Provide technical details on request. End with a request for approval before proceeding.
+Present the proposed plan in the current session, in plain English, with the level of detail appropriate to the user's decision. Provide technical details on request. Name any deletion or other hard-to-undo action in the plan itself, before the approval line. The approval line is always the last line.
