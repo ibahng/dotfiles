@@ -1,7 +1,5 @@
-#!/usr/bin/env python3
 """Report Git changes and a comparison fingerprint without staging files."""
 
-import argparse
 import hashlib
 import json
 import os
@@ -221,11 +219,13 @@ def inspect(directory):
     }
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def configure(parser):
     parser.add_argument("--repo", default=".", help="Git checkout or directory inside it")
     parser.add_argument("--expect-fingerprint", help="return exit 1 if the checkout differs from this inventory fingerprint")
-    args = parser.parse_args()
+    parser.set_defaults(handler=execute)
+
+
+def execute(args):
     try:
         result = inspect(args.repo)
         print(json.dumps(result, separators=(",", ":")))
@@ -236,6 +236,3 @@ def main():
         return 2
     return 0
 
-
-if __name__ == "__main__":
-    sys.exit(main())

@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 SCRIPTS = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(SCRIPTS))
+sys.path.insert(0, str(SCRIPTS / "supp"))
 from inspect_changes import inspect, ONE_HUNDRED_MIB, TWO_GIB
 from plan_commits import make_plan, partition, verify_staged, TARGET_BYTES
 
@@ -30,7 +30,7 @@ class CommitOrganizer(unittest.TestCase):
         self.git(root, "commit", "-qm", "Initial")
 
     def planner(self, root, spec, *args, code=0, binary=False):
-        result = subprocess.run([sys.executable, str(SCRIPTS / "plan_commits.py"),
+        result = subprocess.run([sys.executable, str(SCRIPTS / "commit_organizer.py"), "plan",
                                  "--repo", str(root), "--spec", "-", *args],
                                 input=json.dumps(spec).encode(), capture_output=True)
         self.assertEqual(result.returncode, code, result.stderr.decode(errors="replace") + result.stdout.decode(errors="replace"))
@@ -98,7 +98,7 @@ class CommitOrganizer(unittest.TestCase):
             (root / "mixed.txt").write_text("changed since approval\n")
             self.planner(root, plan, "--stage-paths", "1", code=2)
             self.planner(root, spec, code=2)
-            result = subprocess.run([sys.executable, str(SCRIPTS / "inspect_changes.py"), "--repo", str(root),
+            result = subprocess.run([sys.executable, str(SCRIPTS / "commit_organizer.py"), "inspect", "--repo", str(root),
                                      "--expect-fingerprint", data["fingerprint"]], capture_output=True)
             self.assertEqual(result.returncode, 1)
 
@@ -132,6 +132,110 @@ class CommitOrganizer(unittest.TestCase):
             ]}
             plan = self.planner(root, spec)
             self.assertEqual(self.planner(root, plan, "--stage-paths", "1", binary=True), b"extra.txt\0")
+
+    def organizer(self, root, *args, spec=None, code=0):
+        result = subprocess.run([sys.executable, str(SCRIPTS / "commit_organizer.py"), *map(str, args), "--repo", str(root)],
+                                input=json.dumps(spec) if spec else None, capture_output=True, text=True)
+        self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+        return result.stdout
+
+    def outline(self, root, plan, groups, code=0, **extra):
+        spec = {"fingerprint": inspect(str(root))["fingerprint"], "groups": groups, **extra}
+        return self.organizer(root, "plan", "--spec", "-", "--output", plan, spec=spec, code=code)
+
+    def test_standard_outline_and_approval_line(self):
+        approval = "**Reply `Y` to approve and create these commits, or tell me what to change.**\n"
+        with tempfile.TemporaryDirectory() as directory:
+            root, plan = Path(directory).resolve() / "repo", Path(directory) / "plan.json"
+            root.mkdir()
+            self.repository(root)
+            (root / "mixed.txt").write_text("changed\n")
+            group = {"message": "Update a|b", "summary": "New text", "paths": ["mixed.txt"]}
+            text = self.outline(root, plan, [group])
+            self.assertIn("| 1 | Update a\\|b | 1 | New text |", text)
+            self.assertIn("## Keep in mind\n\nNothing to flag.", text)
+            self.assertTrue(text.endswith(approval))
+            self.assertEqual(json.loads(plan.read_text())["issues"], [])
+            (root / "extra.txt").write_text("extra\n")
+            text = self.outline(root, plan, [group], excluded=["extra.txt"], notes=["Tests passed."])
+            self.assertLess(text.index("Left out: `extra.txt`"), text.index("- Tests passed."))
+            text = self.outline(root, plan, [group], code=1)
+            self.assertIn("## Fix before approval\n\n- Unaccounted paths (paths: `extra.txt`)", text)
+            self.assertNotIn("Reply `Y`", text)
+            self.organizer(root, "commit", "--plan", plan, code=2)
+            for message in ("Fix it Co-Authored-By: Someone", "Generated with a tool"):
+                self.outline(root, plan, [{**group, "message": message}], excluded=["extra.txt"], code=2)
+
+    def test_create_all_commits_with_partial_and_existing_staging(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory).resolve()
+            root, plan, partials = base / "repo", base / "plan.json", base / "partials"
+            root.mkdir()
+            self.repository(root)
+            (root / "old name.txt").rename(root / "new name.txt")
+            (root / "mixed.txt").write_text("staged\n")
+            self.git(root, "add", "--all")
+            (root / "mixed.txt").write_text("first\nsecond\n")
+            (root / ":extra.txt").write_text("extra\n")
+            (root / "later.txt").write_text("later\n")
+            groups = [{"message": "Move source", "paths": ["new name.txt", "mixed.txt"], "partial": ["mixed.txt"]},
+                      {"message": "Finish content", "paths": ["mixed.txt", ":extra.txt"], "partial": ["mixed.txt"]}]
+            text = self.outline(root, plan, groups, excluded=["later.txt"])
+            self.assertIn("`mixed.txt` is split across commits 1, 2.", text)
+            self.organizer(root, "commit", "--plan", plan, code=2)
+            self.assertEqual(self.git(root, "rev-list", "--count", "HEAD").strip(), b"1")
+            (partials / "1").mkdir(parents=True)
+            (partials / "1/mixed.txt").write_text("first\n")
+            report = json.loads(self.organizer(root, "commit", "--plan", plan, "--partials", partials))
+            self.assertEqual([item["message"] for item in report["created"]], ["Move source", "Finish content"])
+            self.assertTrue(Path(report["index_backup"]).is_file())
+            self.assertEqual(report["remaining"], ["later.txt"])
+            self.assertEqual(self.git(root, "show", "HEAD~1:mixed.txt"), b"first\n")
+            self.assertEqual(self.git(root, "show", "HEAD:mixed.txt"), b"first\nsecond\n")
+            self.assertEqual(self.git(root, "log", "-2", "--format=%B").split(b"\n\n")[0].strip(), b"Finish content")
+            self.assertEqual((root / "mixed.txt").read_text(), "first\nsecond\n")
+
+    def test_moved_file_split_across_commits(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory).resolve()
+            root, plan, partials = base / "repo", base / "plan.json", base / "partials"
+            root.mkdir()
+            self.repository(root)
+            original = "".join(f"line {number}\n" for number in range(40))
+            (root / "tool.py").write_text(original)
+            self.git(root, "add", "--", "tool.py")
+            self.git(root, "commit", "-qm", "Add tool")
+            (root / "supp").mkdir()
+            (root / "tool.py").rename(root / "supp/tool.py")
+            (root / "supp/tool.py").write_text(original + "feature\n")
+            (partials / "1/supp").mkdir(parents=True)
+            (partials / "1/supp/tool.py").write_text(original)
+            self.outline(root, plan, [
+                {"message": "Move tool", "paths": ["tool.py", "supp/tool.py"], "partial": ["supp/tool.py"]},
+                {"message": "Add feature", "paths": ["supp/tool.py"], "partial": ["supp/tool.py"]}])
+            report = json.loads(self.organizer(root, "commit", "--plan", plan, "--partials", partials))
+            self.assertEqual((len(report["created"]), report["remaining"]), (2, []))
+            self.assertEqual(self.git(root, "show", "HEAD~1:supp/tool.py").decode(), original)
+
+    def test_commit_stops_on_changes_and_rewritten_messages(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root, plan = Path(directory).resolve() / "repo", Path(directory) / "plan.json"
+            root.mkdir()
+            self.repository(root)
+            (root / "mixed.txt").write_text("changed\n")
+            (root / "extra.txt").write_text("extra\n")
+            groups = [{"message": "Update", "paths": ["mixed.txt"]}, {"message": "Add", "paths": ["extra.txt"]}]
+            self.outline(root, plan, groups)
+            (root / "mixed.txt").write_text("changed again\n")
+            self.organizer(root, "commit", "--plan", plan, code=2)
+            self.assertEqual(self.git(root, "rev-list", "--count", "HEAD").strip(), b"1")
+            hook = root / ".git/hooks/commit-msg"
+            hook.parent.mkdir(exist_ok=True)
+            hook.write_text("#!/bin/sh\nprintf '\\nCo-Authored-By: Tool <t@example.invalid>\\n' >> \"$1\"\n")
+            hook.chmod(0o755)
+            self.outline(root, plan, groups)
+            self.organizer(root, "commit", "--plan", plan, code=2)
+            self.assertEqual(self.git(root, "rev-list", "--count", "HEAD").strip(), b"2")
 
 
 if __name__ == "__main__":

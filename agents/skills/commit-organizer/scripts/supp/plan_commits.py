@@ -1,16 +1,16 @@
-#!/usr/bin/env python3
 """Plan size-bounded commit groups and verify staged scope without mutating Git."""
 
-import argparse
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
-sys.dont_write_bytecode = True
 from inspect_changes import ONE_HUNDRED_MIB, TWO_GIB, inspect
+from plan_outline import render_outline
 
 TARGET_BYTES = TWO_GIB * 9 // 10
+ATTRIBUTION = re.compile(r"co-?authored[- ]by|generated (?:with|by)", re.I)
 
 
 def path_list(value, label):
@@ -76,12 +76,20 @@ def make_plan(inventory, spec):
     excluded = path_list(spec.get("excluded", []), "excluded")
     review = path_list(spec.get("review", []), "review")
     allowed_large = set(path_list(spec.get("allow_large", []), "allow_large"))
+    notes = spec.get("notes", [])
+    if not isinstance(notes, list) or not all(isinstance(note, str) and note.strip() for note in notes):
+        raise ValueError("notes must be an array of nonempty text")
     assignments = {}
     normalized = []
     for group in groups:
         message = group.get("message")
         if not isinstance(message, str) or not message.strip() or message != message.strip() or len(message.splitlines()) != 1:
             raise ValueError("Every group needs a nonempty single-line commit message")
+        if ATTRIBUTION.search(message):
+            raise ValueError(f"Commit messages must not credit a co-author or tool: {message}")
+        summary = group.get("summary", "")
+        if not isinstance(summary, str):
+            raise ValueError("summary must be text")
         paths = path_list(group.get("paths"), "group paths")
         if not paths:
             raise ValueError("Every commit group needs paths")
@@ -90,7 +98,7 @@ def make_plan(inventory, spec):
             raise ValueError("partial paths must be included in the group paths")
         for path in paths:
             assignments.setdefault(path, []).append(path in partial)
-        normalized.append((message, paths, partial, group.get("keep_together", [])))
+        normalized.append((message, summary, paths, partial, group.get("keep_together", [])))
     issues = []
     if inventory["operations"]:
         issues.append({"message": "Unfinished Git operations require resolution", "operations": inventory["operations"]})
@@ -122,7 +130,7 @@ def make_plan(inventory, spec):
         issues.append({"message": "Submodule changes require separate review and handling", "paths": submodules})
     commits = []
     if not unknown:
-        for message, paths, partial, together in normalized:
+        for message, summary, paths, partial, together in normalized:
             try:
                 parts = partition(list(units_for_group(paths, together)), sizes)
             except ValueError as error:
@@ -144,6 +152,7 @@ def make_plan(inventory, spec):
                                    "paths": sorted(whole_stage_paths & partial_stage_paths)})
                 commits.append({
                     "message": message if len(parts) == 1 else f"{message} (part {number} of {len(parts)})",
+                    "summary": summary,
                     "paths": part, "partial": [path for path in part if path in partial],
                     "stage_paths": sorted(stage_paths), "whole_stage_paths": sorted(whole_stage_paths), "bytes": total,
                     "near_limit": total > TARGET_BYTES,
@@ -161,7 +170,7 @@ def make_plan(inventory, spec):
         "repository": inventory["repository"], "branch": inventory["branch"], "head": inventory["head"],
         "fingerprint": inventory["fingerprint"], "issues": issues, "commits": commits,
         "excluded": excluded, "review": review, "allow_large": sorted(allowed_large),
-        "allow_detached": allow_detached,
+        "allow_detached": allow_detached, "notes": notes,
         "total_commit_bytes": sum(commit["bytes"] for commit in commits),
         "incremental_push": sum(commit["bytes"] for commit in commits) >= TWO_GIB,
     }
@@ -221,7 +230,7 @@ def verify_staged(inventory, plan, group, expected_head):
     changes = inventory_paths(inventory)
     for entry in inventory["changes"]:
         if entry.get("from") and entry["staged"] == "R":
-            changes[entry["from"]] = entry
+            changes.setdefault(entry["from"], {**entry, "unstaged": "."})
     issues = []
     if expected != actual:
         issues.append({"message": "Staged paths differ from approved group", "missing": sorted(expected - actual),
@@ -243,20 +252,28 @@ def verify_staged(inventory, plan, group, expected_head):
             "partial_patch_review_required": sorted(partial), "staged_paths": sorted(actual)}
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def read_spec(source):
+    text = sys.stdin.read() if source == "-" else Path(source).read_text(encoding="utf-8")
+    spec = json.loads(text)
+    if not isinstance(spec, dict):
+        raise ValueError("Specification must be an object")
+    return spec
+
+
+def configure(parser):
     parser.add_argument("--repo", default=".")
     parser.add_argument("--spec", required=True, help="JSON group specification or validated plan; - for stdin")
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--output", type=Path, help="save the JSON plan here and print the outline for the user")
     modes.add_argument("--stage-paths", type=int, metavar="GROUP", help="emit NUL-delimited whole-file stage paths")
     modes.add_argument("--verify-staged", type=int, metavar="GROUP", help="verify the staged scope against the plan")
     parser.add_argument("--expected-head", help="verified previous commit ID for groups after the first")
-    args = parser.parse_args()
+    parser.set_defaults(handler=execute)
+
+
+def execute(args):
     try:
-        text = sys.stdin.read() if args.spec == "-" else Path(args.spec).read_text(encoding="utf-8")
-        spec = json.loads(text)
-        if not isinstance(spec, dict):
-            raise ValueError("Specification must be an object")
+        spec = read_spec(args.spec)
         inventory = inspect(args.repo)
         if args.stage_paths is not None:
             commit = selected_group(inventory, spec, args.stage_paths, args.expected_head)
@@ -268,12 +285,13 @@ def main():
             result = verify_staged(inventory, spec, args.verify_staged, args.expected_head)
         else:
             result = make_plan(inventory, spec)
+        if args.output:
+            args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+            print(render_outline(result))
+            return int(bool(result["issues"]))
         print(json.dumps(result, indent=2))
         return int(bool(result["issues"]))
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(f"Cannot plan or verify commits: {error}", file=sys.stderr)
         return 2
 
-
-if __name__ == "__main__":
-    sys.exit(main())
