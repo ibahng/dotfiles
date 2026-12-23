@@ -1,13 +1,13 @@
 ---
 name: no-comments
-description: "Review code comments and lint or type suppressions, remove redundant commentary, and resolve the underlying code problems. Use when asked to clean or audit comments, or when shared code-quality guidance requires a review of changed code."
+description: "Review code comments, docstrings, and lint or type suppressions, remove them, and resolve the underlying code problems. Use when asked to clean or audit comments, or when shared code-quality guidance requires a review of changed code."
 ---
 
 # No comments
 
 ## Purpose
 
-Keep code self-documenting by removing comments that repeat the implementation, justify avoidable workarounds, or conceal defects. Use a fresh reviewer when possible and verify that the resulting code preserves its intended behavior.
+Keep code self-documenting by removing comments and docstrings and fixing the unclear code, workarounds, or defects behind them. Use a fresh reviewer when possible and verify that the resulting code preserves its intended behavior.
 
 ## Inputs and prerequisites
 
@@ -17,14 +17,15 @@ Use explicitly requested files or diff. Otherwise review changed code in the wor
 
 ### Review and classify
 
-1. Review comments in scope, including commented-out code and lint, compiler, and type-checker suppressions. Use language-aware syntax or existing repository lint tools where available to distinguish actual comments from strings and other syntax. Exclude generated, vendored, and historical material unless explicitly in scope.
+1. Review comments and docstrings in scope, including commented-out code and lint, compiler, and type-checker suppressions. Use language-aware syntax or existing repository lint tools where available to distinguish actual comments from strings and other syntax. Exclude generated, vendored, and historical material unless explicitly in scope.
 2. Delegate substantive reviews to a fresh read-only subagent with the scope and classification rules below. Require findings with file, line, evidence, and proposed action; review small scopes directly.
 3. Classify findings:
-   - Remove comments that narrate obvious implementation, duplicate nearby information, contain dead code, or serve as decoration.
+   - Remove every comment and docstring that does not meet an exception below, including documentation of public functions. When unsure, remove it.
+   - When a program reads a docstring, such as for command help text, move the wording into the code that uses it. Keep the docstring only if the reader requires one.
    - Take every lint, compiler, type-checker, and warning suppression through "Resolve suppressions" below.
    - Investigate workaround justifications and unclear logic. Trace the affected symbol and identify the constraint or root cause. Prefer clearer names, simpler structure, explicit types, boundary validation, or an actionable lint or test.
-   - Keep legal and license notices, interpreter and tool directives required for correct operation, documentation that defines a public contract, and verified non-obvious constraints imposed by an external dependency, platform, protocol, or format. Keep necessary provenance and review evidence required by the project. A reason to keep a comment must be specific and grounded in current behavior.
-4. Evaluate reviewer findings against source and scope before making changes. Remove confirmed redundancy and make the smallest fix that resolves the root cause. Small describes the size of the change, never a reason to stop at the symptom. When a claimed invariant cannot safely be removed, preserve its necessary explanation until the invariant is enforced by code, a check, or a demonstrated constraint. Propose any wider redesign or new enforcement that exceeds the requested scope. Respect repository-specific guidance and production approval gates; report conflicts rather than silently discarding required documentation.
+   - Keep only legal and license notices, text a tool reads, and a one-line note about a verified quirk in an external dependency, platform, protocol, or format that the project cannot change. Link its source where one exists. Also keep provenance or review evidence that repository guidance explicitly requires. A reason to keep a comment must be specific and grounded in current behavior.
+4. Evaluate reviewer findings against source and scope before making changes. Remove confirmed redundancy and make the smallest fix that resolves the root cause. Small describes the size of the change, never a reason to stop at the symptom. When a comment states an invariant of the project's own code, make it clear through a name, type, check, or test, then remove the comment. If that exceeds the scope, remove the comment and report the invariant as unenforced. Propose any wider redesign or new enforcement that exceeds the requested scope. Respect repository-specific guidance and production approval gates; report conflicts rather than silently discarding required documentation.
 5. Inspect the diff and run the project’s relevant syntax, lint, type, test, or observable behavior checks. If an attempted cleanup breaks behavior, find out why and correct the cause. Restoring the comment is not a resolution unless it meets the exceptions in this procedure.
 
 ### Resolve suppressions
@@ -53,4 +54,4 @@ Review the resulting diff for scope, syntax, required directives, contracts, and
 
 ## Output
 
-Report redundant comments removed, necessary exceptions retained, proposed structural enforcement, checks run, and unresolved findings. For each suppression, report its location, the diagnostic it hid, the cause, and the fix or the reason it remains. For a read-only audit, report findings without editing.
+Report comments and docstrings removed, exceptions retained, unenforced invariants, proposed structural enforcement, checks run, and unresolved findings. For each suppression, report its location, the diagnostic it hid, the cause, and the fix or the reason it remains. For a read-only audit, report findings without editing.
