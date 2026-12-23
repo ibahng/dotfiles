@@ -25,7 +25,7 @@ Preserve human decisions and authorization requirements. Give the script explici
 
 ### Choose the layout
 
-Respect the requested destination and the target project's discovery conventions. In this dotfiles repository, edit the source under `agents/skills/`. The home-level `~/.agents` symlink exposes that source to compatible clients. Discovery paths and invocation controls vary by client. Check the intended client before promising that it will discover or invoke a skill.
+Respect the requested destination and the target project's discovery conventions. In this dotfiles repository, edit the source under `agents/skills/`. The home-level `~/.agents` symlink exposes that source to compatible clients. Claude Code uses per-skill links, so run `python3 .agents/skills/dotfiles/scripts/symlinks.py apply --tool claude-skills` from the dotfiles checkout after adding, renaming, or deleting a global skill. Discovery paths and invocation controls vary by client. Check the intended client before promising that it will discover or invoke a skill.
 
 | Situation | Structure |
 | --- | --- |

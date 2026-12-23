@@ -76,6 +76,12 @@
       "destination": ".claude/CLAUDE.md"
     },
     {
+      "name": "claude-skills",
+      "source": "agents/skills",
+      "destination": ".claude/skills",
+      "each_with": "SKILL.md"
+    },
+    {
       "name": "opencode-global-agents",
       "source": "agents/GLOB_AGENTS.md",
       "destination": ".config/opencode/AGENTS.md"

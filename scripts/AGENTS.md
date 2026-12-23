@@ -14,7 +14,7 @@
 
 - Keep this directory focused on machine setup, deployment, and setup verification. Daily terminal commands belong in bin/ and skill helpers belong in their owning skill.
 - Bootstrap defaults to checks and previews. Use --apply for package installation and link changes. Repeated successful setup should preserve correctly deployed links.
-- Generate install.py with `python3 .agents/skills/dotfiles/scripts/generate_installer.py`. Use --check to verify synchronization.
+- Generate install.py with `python3 .agents/skills/dotfiles/scripts/symlinks.py generate`. Use --check to verify synchronization.
 - Maintain intended dependencies in Brewfile. Use --no-upgrade for routine installation and an explicit upgrade command for upgrades.
 - Report manual installation methods and service activation steps in README.md and verification output where relevant.
 - Check shell syntax with `bash -n scripts/bootstrap.sh scripts/packages.sh`. Test coordination using simulated package commands and use temporary homes for link deployment.

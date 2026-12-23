@@ -18,9 +18,10 @@ Use when the request involves expected link locations, checking or repairing sym
 - Read the selected procedure before acting. Resolve repository-relative command paths from this checkout's root.
 - The single registry is `.agents/skills/dotfiles/assets/links.json`. Sources are relative to the checkout; destinations are relative to the selected home directory.
 - Scripts require Python 3.9 or later on POSIX. Use `--root` and `--home` to test against an isolated checkout and home directory.
+- After adding, renaming, or deleting a global skill in `agents/skills/`, update its Claude Code link with `python3 .agents/skills/dotfiles/scripts/symlinks.py apply --tool claude-skills`.
 - Inspect the destination an application actually reads before changing a registry entry or deploying links.
 - Link changes and service restarts are separate operations. Obtain authorization before applying links or changing a user's destination.
-- After changing the registry or deployment engine, regenerate `scripts/install.py` and the `README.md` link table with `python3 .agents/skills/dotfiles/scripts/generate_installer.py`, then verify synchronization with `--check`.
+- After changing the registry or deployment engine, regenerate `scripts/install.py` and the `README.md` link table with `python3 .agents/skills/dotfiles/scripts/symlinks.py generate`, then verify synchronization with `--check`.
 
 ## Routes
 

@@ -23,7 +23,13 @@ Check or deploy the expected configuration links using the single registry at `.
 
 1. For authorized deployment, run `python3 .agents/skills/dotfiles/scripts/symlinks.py apply` with the same selection. The script checks all selected paths before writing, creates missing parent directories, and replaces owned incorrect links. It preserves correctly resolving links and refuses conflicting destinations. If an OS error occurs partway, inspect the report and run `check` before retrying. Repeated successful runs perform no link changes.
 2. Run `check` again and verify that the affected application reads the intended configuration. Do any reload through its supported interface. Moving links and restarting services are separate operations.
-3. After changing the registry or deployment engine, run `python3 .agents/skills/dotfiles/scripts/generate_installer.py` to regenerate `scripts/install.py` and the generated link table in `README.md` together. Run the same command with `--check` to verify synchronization. The generator validates the complete registry and all source paths before checking or writing generated outputs. Edit the skill sources and regenerate whenever changing deployment behavior. The generated installer embeds the same engine and registry and runs independently of the skill files. Verify both entrypoints with a temporary home before completing a deployment change.
+3. After changing the registry or deployment engine, run `python3 .agents/skills/dotfiles/scripts/symlinks.py generate` to regenerate `scripts/install.py` and the generated link table in `README.md` together. Run the same command with `--check` to verify synchronization. The generator validates the complete registry and all source paths before checking or writing generated outputs. Edit the skill sources and regenerate whenever changing deployment behavior. The generated installer embeds the same engine and registry and runs independently of the skill files. Verify both entrypoints with a temporary home before completing a deployment change.
+
+### Linked skill folders
+
+A registry entry with `each_with` links every folder inside `source` that contains the named file into the `destination` folder. The `claude-skills` entry uses it to link each global skill in `agents/skills/` into `~/.claude/skills/`, which also holds skills from other sources. The folders are found on each run, so adding, renaming, or deleting a skill needs no registry change or regeneration. Run `python3 .agents/skills/dotfiles/scripts/symlinks.py apply --tool claude-skills` afterward.
+
+`plan` and `check` report a dead link into `source` as `remove`, and `apply` deletes it. Real folders, working links, and dead links that point elsewhere stay in place. A real folder with the same name as a linked one is a conflict and stops `apply` before any change.
 
 ### Moved configurations
 
@@ -33,10 +39,10 @@ The registry covers explicit destinations only. If a configuration was moved to 
 
 - `check` after an apply shows status `correct` for every selected link.
 - The affected application reads the intended configuration; reload it only through its supported interface.
-- `python3 .agents/skills/dotfiles/scripts/generate_installer.py --check` exits `0` after registry or engine changes.
+- `python3 .agents/skills/dotfiles/scripts/symlinks.py generate --check` exits `0` after registry or engine changes.
 - Both `python3 .agents/skills/dotfiles/scripts/symlinks.py` and the generated `scripts/install.py` are exercised with a temporary home before completing a deployment change.
 - A normal run leaves correctly deployed links unchanged; a conflict stops `apply` before any write.
 
 ## Output
 
-`check`, `plan`, and `apply` print JSON with each tool's source, destination, and status, plus the `app_managed` entries. Exit `0` means a clean check, an actionable plan, or a verified apply. Exit `1` means drift or a conflict; exit `2` means invalid input or an execution error. A plan may exit `0` with proposed create or replace actions. Use `--root` and `--home` to test an isolated checkout and home directory.
+`check`, `plan`, and `apply` print JSON with each tool's source, destination, and status, plus the `app_managed` entries. Exit `0` means a clean check, an actionable plan, or a verified apply. Exit `1` means drift or a conflict; exit `2` means invalid input or an execution error. A plan may exit `0` with proposed create, replace, or remove actions. Use `--root` and `--home` to test an isolated checkout and home directory.

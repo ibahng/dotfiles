@@ -3,7 +3,8 @@
 ## Navigation
 
 - This repository is the canonical source for personal macOS configuration and reusable command-line tools. Configurations are deployed to application paths through symlinks.
-- Reusable skills live in agents/skills/ and are exposed through ~/.agents.
+- Reusable skills live in agents/skills/ and are exposed through ~/.agents and per-skill links in ~/.claude/skills.
+- Repository-specific skills live in .agents/skills/. The .claude/skills link exposes the same folder to Claude Code.
 - [.agents/skills/dotfiles/](.agents/skills/dotfiles/SKILL.md) handles symlink deployment and tool onboarding for this checkout.
 - [.agents/skills/desktop/](.agents/skills/desktop/SKILL.md) handles desktop service troubleshooting.
 

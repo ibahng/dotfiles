@@ -12,6 +12,8 @@ python3 scripts/install.py apply
 
 Use `--tool <name>` to select a tool, or `--home <temporary-directory>` to test deployment in isolation. Correct links are preserved. Existing real files, directories, and links outside this checkout are conflicts to resolve before applying. The command does not restart applications.
 
+The `claude-skills` entry links every skill folder in `agents/skills/`. After adding, renaming, or deleting a global skill, run `python3 scripts/install.py apply --tool claude-skills`. This also removes dead links to deleted skills and leaves skills from other sources in place.
+
 ## Machine setup
 
 Run these commands from a cloned checkout. Bootstrap resolves its supporting files from its own location, so it also works when called from another directory.
@@ -79,6 +81,7 @@ Verification uses `pass`, `fail`, `warn`, and `manual` statuses. Exit `0` means 
 | global-agents | `agents/GLOB_AGENTS.md` | `~/.agents/AGENTS.md` |
 | codex-global-agents | `agents/GLOB_AGENTS.md` | `~/.codex/AGENTS.md` |
 | claude-global-agents | `agents/GLOB_AGENTS.md` | `~/.claude/CLAUDE.md` |
+| claude-skills | `agents/skills/*` | `~/.claude/skills/*` |
 | opencode-global-agents | `agents/GLOB_AGENTS.md` | `~/.config/opencode/AGENTS.md` |
 | dsh-global-agents | `agents/GLOB_AGENTS.md` | `~/.dsh/AGENTS.md` |
 | antigravity-global-agents | `agents/GLOB_AGENTS.md` | `~/.gemini/GEMINI.md` |
@@ -87,11 +90,11 @@ Verification uses `pass`, `fail`, `warn`, and `manual` statuses. Exit `0` means 
 
 <!-- links-table:end -->
 
-The standalone installer embeds the skill’s deployment engine and registry. After editing either source, run `python3 .agents/skills/dotfiles/scripts/generate_installer.py` to regenerate the installer and this table. Add `--check` to verify that both generated outputs are current. For ongoing maintenance through the skill, use `python3 .agents/skills/dotfiles/scripts/symlinks.py` with the same operations and options.
+The standalone installer embeds the skill’s deployment engine and registry. After editing either source, run `python3 .agents/skills/dotfiles/scripts/symlinks.py generate` to regenerate the installer and this table. Add `--check` to verify that both generated outputs are current. For ongoing maintenance through the skill, use `python3 .agents/skills/dotfiles/scripts/symlinks.py` with the same operations and options.
 
 Obsidian and Übersicht use configuration directories selected in their application settings and require no symlinks. Their repository sources are `apps/obsidian/` and `wm/ubersicht/`, recorded in the registry’s `app_managed` section.
 
-Repository-specific procedures are available through the local `dotfiles` and `desktop` skill routers under `.agents/skills/`.
+Repository-specific procedures are available through the local `dotfiles` and `desktop` skill routers under `.agents/skills/`. The `.claude/skills` link exposes the same folder to Claude Code.
 
 ## Historical installation note
 

@@ -16,6 +16,6 @@
 
 ## Standards
 
-- Keep reusable skills here and project-specific skills in the target project. The home `~/.agents/` directory exposes this directory's skills.
+- Keep reusable skills here and project-specific skills in the target project. The home `~/.agents/` directory exposes this directory's skills. Claude Code reads per-skill links in `~/.claude/skills/`; after adding, renaming, or deleting a skill, run `python3 .agents/skills/dotfiles/scripts/symlinks.py apply --tool claude-skills` from the repository root.
 - Keep entrypoint names aligned with folder names. Use frontmatter in `<skill>/SKILL.md` and plain Markdown titles in routed references. Keep only commands run by the skill's instructions at the top of `<skill>/scripts/`, and name each one after its reference procedure, or after the skill directory in a flat skill, with underscores for hyphens. Put import-only helpers under `<skill>/scripts/supp/`, Python regression tests under `<skill>/scripts/tests/` in files named `test_<name>.py`, and output templates and data files under `<skill>/assets/`. Create these directories only when a file needs them. Keep tests separate from executable helper code.
 - Keep procedures agent-neutral. Verify changed commands with isolated inputs and use the Builder or Janitor checks for affected packages.

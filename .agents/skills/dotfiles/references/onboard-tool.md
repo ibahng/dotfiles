@@ -26,7 +26,7 @@ For substantial tool research, delegate read-only discovery to a fresh subagent.
 
 Carry out the authorized installation using the supported package or vendor method. For Homebrew, inspect `brew info <package>` and installed formula or cask records first. Avoid unrelated upgrades and cleanup while adding one tool. Preserve existing configuration before importing or replacing it.
 
-Add the selected version-controlled settings at the canonical repository path. Register verified source and destination pairs in `.agents/skills/dotfiles/assets/links.json` and use the symlink check, plan, and apply commands. Load [Symlinks](symlinks.md) for deployment details. For applications with configurable paths, document the selected repository location in the registry's `app_managed` section. Resolve other integration requirements explicitly. After changing deployment definitions or logic, run `python3 .agents/skills/dotfiles/scripts/generate_installer.py` and verify synchronization with `--check`.
+Add the selected version-controlled settings at the canonical repository path. Register verified source and destination pairs in `.agents/skills/dotfiles/assets/links.json` and use the symlink check, plan, and apply commands. Load [Symlinks](symlinks.md) for deployment details. For applications with configurable paths, document the selected repository location in the registry's `app_managed` section. Resolve other integration requirements explicitly. After changing deployment definitions or logic, run `python3 .agents/skills/dotfiles/scripts/onboard_tool.py generate` and verify synchronization with `--check`.
 
 Verify the installed executable or application, its configuration loading, and any requested shell integration. Test at least one user-visible operation. Update relevant local navigation when adding a new configuration area and refresh the generated link table in `README.md`.
 
@@ -39,7 +39,7 @@ Verify the installed executable or application, its configuration loading, and a
 - The installed executable or application starts and loads the repository configuration.
 - Any requested shell integration works.
 - At least one user-visible operation succeeds.
-- `python3 .agents/skills/dotfiles/scripts/generate_installer.py --check` reports no stale generated files after registry or engine changes.
+- `python3 .agents/skills/dotfiles/scripts/onboard_tool.py generate --check` reports no stale generated files after registry or engine changes.
 - The generated link table in `README.md` matches the registry.
 
 ## Output
