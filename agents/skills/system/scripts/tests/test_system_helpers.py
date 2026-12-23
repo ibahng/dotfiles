@@ -12,13 +12,13 @@ import unittest
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
-from storage_audit import Scanner
-from task_plan import analyze
+from storage_auditor import Scanner
+from task_orchestrator import analyze
 
 
 class StorageAudit(unittest.TestCase):
     def audit(self, *args):
-        result = subprocess.run([sys.executable, str(SCRIPTS / "storage_audit.py"), *map(str, args)],
+        result = subprocess.run([sys.executable, str(SCRIPTS / "storage_auditor.py"), *map(str, args)],
                                 text=True, capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         return result.stdout

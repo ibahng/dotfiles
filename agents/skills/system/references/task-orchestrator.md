@@ -14,10 +14,10 @@ Identify the user's objective, deliverables, workspace, applicable permissions, 
 
 Give each subtask an objective, inputs, dependencies, deliverable, acceptance check, and intended write scope. Run independent work in parallel when useful. Keep dependent operations ordered and give shared files or resources one writer. The main agent owns integration.
 
-For a substantial task with explicit dependencies or overlapping writes, use the read-only [Task Plan script](../scripts/task_plan.py) to validate the declared graph mechanically before dispatching. It requires Python 3.9 or later and accepts a JSON specification on standard input or from a file. Provide a tasks list with unique identifiers, dependency lists, optional write scopes relative to the workspace or absolute paths, and optional statuses (pending, running, done, failed). Unspecified status is pending. Use a named resource scope prefixed with `resource:` for an external shared resource.
+For a substantial task with explicit dependencies or overlapping writes, use the read-only [Task Orchestrator script](../scripts/task_orchestrator.py) to validate the declared graph mechanically before dispatching. It requires Python 3.9 or later and accepts a JSON specification on standard input or from a file. Provide a tasks list with unique identifiers, dependency lists, optional write scopes relative to the workspace or absolute paths, and optional statuses (pending, running, done, failed). Unspecified status is pending. Use a named resource scope prefixed with `resource:` for an external shared resource.
 
 ```sh
-python3 "/path/to/system/scripts/task_plan.py" --root "/path/to/workspace" --spec -
+python3 "/path/to/system/scripts/task_orchestrator.py" --root "/path/to/workspace" --spec -
 ```
 
 For example:

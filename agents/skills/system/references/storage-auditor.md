@@ -12,12 +12,12 @@ Use the directory or repository the user specifies. Interpret a request for the 
 
 Delegate the scoped read-only audit to a fresh subagent on the machine being measured. Pass the scope and request measured findings, coverage, and actionable candidates.
 
-Run the [Storage Auditor script](../scripts/storage_audit.py) with the applicable scope:
+Run the [Storage Auditor script](../scripts/storage_auditor.py) with the applicable scope:
 
 ```sh
-python3 "/path/to/system/scripts/storage_audit.py" --path "/path/to/audit"
-python3 "/path/to/system/scripts/storage_audit.py" --repo
-python3 "/path/to/system/scripts/storage_audit.py" --system
+python3 "/path/to/system/scripts/storage_auditor.py" --path "/path/to/audit"
+python3 "/path/to/system/scripts/storage_auditor.py" --repo
+python3 "/path/to/system/scripts/storage_auditor.py" --system
 ```
 
 Repository mode automatically resolves the Git working-tree root from the current directory or an optionally supplied directory. Startup mode scans accessible startup data, including user and application directories, and reports startup system and data volume capacity. It excludes external and network volumes. Quote paths containing spaces.
