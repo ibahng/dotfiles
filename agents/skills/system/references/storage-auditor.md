@@ -24,9 +24,11 @@ Repository mode automatically resolves the Git working-tree root from the curren
 
 The script measures allocated blocks, deduplicates file hard links, skips symlink targets and other filesystems, and automatically ranks the scope's largest entries, directories, files, likely regenerable candidates, and candidates requiring review. It checks tracked content, excludes nested Git working trees from suggestions, includes candidate evidence, and downgrades likely regenerable suggestions when tracked status or hard-link recovery is uncertain.
 
-Use default ranking limits and thresholds unless the user asks for more detail. The options for ranking limit, minimum large review candidate size in MiB, and archive age in days allow consistent customization. Markdown is the default complete report; JSON provides the same measured counts, rankings, capacity, parameters, and coverage for programmatic use. Do not recreate the rankings or estimate savings by summing overlapping directories.
+Use default ranking limits and thresholds unless the user asks for more detail. The options for ranking limit, minimum large review candidate size in MiB, and archive age in days allow consistent customization. Default Markdown gives a short report. Use `--details` for full Markdown rankings and paths or `--format json` for measured counts, rankings, capacity, parameters, and coverage. Do not recreate the rankings or estimate savings by summing overlapping directories.
 
-Read the generated findings and highlight actionable candidates when requested. The evidence describes why an item is a candidate and what to verify about its owner, retention, or regeneration. If the user wants individual cleanup decisions, investigate the specific items using authoritative local evidence or the owning application's supported cleanup interface. The audit itself remains read-only.
+Investigate the largest plausible cleanup targets before presenting them. Check the owner, contents, active use, supported cleanup method, and what would be lost or rebuilt. Inspect specific files or groups inside broad caches. Confirm whether partial downloads are open or referenced by completed installations. Treat an unknown owner, incomplete inspection, or uncertain recovery as a reason to investigate further.
+
+For document questions, measure the Documents folder and compare it with other home folders, app history, and project data. macOS storage categories span locations. Check Spotlight last-use dates when available, distinguish missing dates from old dates, and verify local allocation, cloud sync, Git tracking, and whether a file is the only copy. Age alone cannot establish that a file is disposable. Keep the audit read-only.
 
 ## Verification
 
@@ -34,4 +36,6 @@ Exit zero means the scan completed within its scope, one means the report is par
 
 ## Output
 
-Present the complete generated Markdown report unless the user requests a different output format. Include scope, measurements, capacity, largest entries, candidate evidence, suggested checks, and scan limits. State any partial coverage and separate user-specific cleanup decisions from the measured report.
+Use the scanner’s default Markdown structure in the session. Keep the heading order and table columns fixed. Lead with available space and scope. Under Cleanup shortlist, replace preliminary checks with the results of your investigation. Use up to six non-overlapping entries. Start each Next step with **Clean**, **Decide**, or **Investigate**. Give the specific action and consequence for Clean, the retention choice for Decide, and the missing evidence for Investigate. Use Clean only for supported cleanup with verified evidence. Show measured sizes and distinguish them from space recovered.
+
+Under Where space goes, explain the largest contributors and answer any document questions. Under Coverage and limits, report partial coverage and material uncertainties. Offer full paths and rankings on request. Use the full report when explicitly requested.

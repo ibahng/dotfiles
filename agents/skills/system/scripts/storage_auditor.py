@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Report allocated storage and cleanup candidates without modifying the scan scope."""
 
 import argparse
 from bisect import bisect_left
@@ -60,7 +59,6 @@ def git_root(directory):
 
 
 def git_inventory(root):
-    """Return sorted tracked paths, coverage status, and an explanation."""
     try:
         repo_root = git_root(root)
         if repo_root is None:
@@ -94,6 +92,14 @@ class Scanner:
         self.regenerable = Ranking(limit=limit)
         self.review = Ranking(limit=limit)
         self.top_level = Ranking(limit=limit)
+        home = Path.home()
+        self.home = str(root / home.relative_to("/") if system else home)
+        self.locations = {}
+        self.trash = Ranking(limit=3)
+        self.types = Counter()
+        self.type_counts = Counter()
+        self.small_bytes = 0
+        self.small_count = 0
         self.archive_cutoff = time.time() - archive_age_days * 86400
 
     def note(self, path, message):
@@ -137,6 +143,10 @@ class Scanner:
             before = self.candidate_boundary_count()
             links_before = self.counts["hardlinked entries"]
             size += self.scan_children(path, protected)
+            if os.path.dirname(path) == os.path.join(self.home, ".Trash"):
+                self.trash.add(Item(size, path))
+            if os.path.dirname(path) == self.home:
+                self.locations[name] = size
             if path != self.root:
                 self.directories.add(Item(size, path))
                 if not protected and self.candidate_boundary_count() == before and size:
@@ -144,6 +154,13 @@ class Scanner:
                                   shared=self.counts["hardlinked entries"] > links_before)
         elif regular and size:
             self.files.add(Item(size, path))
+            if path.startswith(self.home + os.sep):
+                extension = os.path.splitext(name)[1].lower() or "No extension"
+                self.types[extension] += size
+                self.type_counts[extension] += 1
+                if size < MIB:
+                    self.small_bytes += size
+                    self.small_count += 1
             if not protected:
                 self.classify(path, name, size, info, directory=False, shared=info.st_nlink > 1)
         return size
@@ -156,7 +173,6 @@ class Scanner:
         try:
             with os.scandir(path) as entries:
                 children = sorted(entries, key=lambda entry: entry.name)
-            # A nested working tree has its own index. Avoid proposing its contents.
             if path != self.root and any(entry.name == ".git" for entry in children):
                 self.counts["nested working trees"] += 1
                 protected = True
@@ -178,7 +194,11 @@ class Scanner:
 
     def classify(self, path, name, size, info, directory, shared=False):
         likely = directory and name in CACHES
-        if likely:
+        if directory and path == os.path.join(self.home, ".Trash"):
+            evidence = "Review the contents before emptying Trash. This removes the option to restore them."
+        elif directory and path == os.path.join(self.home, ".cache", "uv", "environments-v2"):
+            evidence = "Cached uv environments. Use uv cache prune to target unreachable entries."
+        elif likely:
             evidence = "Known Python tool cache. Verify its owner and confirm the tool can rebuild it."
         elif size >= self.min_candidate_mib * MIB:
             parent = Path(path).parent
@@ -245,12 +265,95 @@ def report_data(root, system, total, scanner, capacity, git_note):
                       "available_bytes": stats.f_bavail * stats.f_frsize} for path, stats in capacity],
         "parameters": {"limit": scanner.limit, "min_candidate_mib": scanner.min_candidate_mib,
                        "archive_age_days": scanner.archive_age_days},
+        "home": {"locations": scanner.locations, "type_bytes": scanner.types,
+                 "type_counts": scanner.type_counts, "small_bytes": scanner.small_bytes,
+                 "small_count": scanner.small_count},
         "rankings": rankings, "counts": counts, "notes": scanner.notes,
         "omitted_notes": max(0, counts["errors"] + counts["other filesystems skipped"] - len(scanner.notes)),
         "git_coverage": git_note, "tracked_status_verified": scanner.tracked_verified,
         "remaining_top_level_bytes": total - sum(item.size for item in scanner.top_level.items),
         "limits": "Directory sizes overlap. Shared blocks, snapshots, and hard links can affect recoverable space.",
     }
+
+
+def candidate_advice(item, home):
+    relative = os.path.relpath(item.path, home)
+    advice = {
+        ".cache/uv/environments-v2": ("uv environments", "Use uv cache prune for unreachable entries. Future runs may rebuild environments."),
+        ".cache/uv": ("uv cache", "Check the active cache path. Prune unused entries with uv cache prune."),
+        ".cache/huggingface": ("Hugging Face models", "Check for unfinished downloads and models you no longer use."),
+        ".cache/whisper": ("Whisper models", "Keep models used by transcription tools. Removed models need downloading again."),
+        ".Trash": ("Trash", "Review items before emptying Trash. You lose the option to restore them."),
+        "Library/Caches/BraveSoftware": ("Brave cache", "Use the browser’s cached files option. Sites may load more slowly at first."),
+        "Library/Caches/Google": ("Google cache", "Identify the Google app before clearing its cache."),
+    }
+    if relative in advice:
+        return advice[relative]
+    label = os.path.basename(item.path)
+    if label in BUILD_DIRS:
+        label = os.path.basename(os.path.dirname(item.path)) + "/" + label
+        return label, "Check which project uses this and how to rebuild it."
+    if label.lower().endswith(ARCHIVES):
+        return label, "Check for another copy and whether you still need this archive."
+    return label, "Identify the app and check its supported cleanup options."
+
+
+def print_summary(root, system, total, scanner, capacity, git_note):
+    stats = capacity[-1][1]
+    available = human_size(stats.f_bavail * stats.f_frsize)
+    errors = scanner.counts["errors"]
+    print("# Storage audit\n")
+    print(f"**{available} available** of {human_size(stats.f_blocks * stats.f_frsize)}")
+    print(f"\nScope · {'Mac startup storage' if system else display_path(root)}")
+    print("\n## Cleanup shortlist\n")
+    print("| Item | Measured | Next step |")
+    print("|---|---:|---|")
+    selected = []
+    for item in sorted(scanner.review.items, reverse=True):
+        if any(item.path.startswith(parent + os.sep) or parent.startswith(item.path + os.sep)
+               for parent in selected):
+            continue
+        label, action = candidate_advice(item, scanner.home)
+        if "unverified" in item.evidence or "could not be verified" in item.evidence:
+            action = "Verify Git tracking before considering cleanup."
+        if "multiply linked" in item.evidence:
+            action += " Shared files may stay on disk."
+        print(f"| {display_path(label)} | {human_size(item.size)} | {action} |")
+        selected.append(item.path)
+        if len(selected) == 6:
+            break
+    if not selected:
+        print("| No large candidates found | — | — |")
+    print(f"\nPython tool caches found · {scanner.regenerable.count:,}")
+    print("\n## Where space goes\n")
+    if scanner.locations:
+        locations = sorted(scanner.locations.items(), key=lambda pair: pair[1], reverse=True)
+        print("Largest home folders · " + ", ".join(
+            f"{display_path(name)} {human_size(size)}" for name, size in locations[:5]))
+        if "Documents" in scanner.locations:
+            print(f"\nDocuments folder · {human_size(scanner.locations['Documents'])}")
+    if scanner.trash.items:
+        print("\nLargest folders in Trash · " + ", ".join(
+            f"{display_path(os.path.basename(item.path))} {human_size(item.size)}"
+            for item in sorted(scanner.trash.items, reverse=True)))
+    if scanner.type_counts:
+        if ".pdf" in scanner.types:
+            print(f"\nPDFs · {scanner.type_counts['.pdf']:,} files, {human_size(scanner.types['.pdf'])}")
+        print(f"\nHome files under 1 MiB · {scanner.small_count:,} files, {human_size(scanner.small_bytes)}")
+        print("\nLargest file types by allocation in home · " + ", ".join(
+            f"{display_path(ext)} {human_size(size)} ({scanner.type_counts[ext]:,})"
+            for ext, size in scanner.types.most_common(5)))
+    if not scanner.locations and not scanner.type_counts:
+        print("Largest entries · " + ", ".join(
+            f"{display_path(os.path.basename(item.path))} {human_size(item.size)}"
+            for item in sorted(scanner.top_level.items, reverse=True)[:5]))
+    print("\n## Coverage and limits\n")
+    print(f"{'Partial scan' if errors else 'Scan complete'} · {errors:,} errors · {scanner.counts['inspected']:,} entries inspected")
+    if total > stats.f_blocks * stats.f_frsize:
+        print("\nVisible allocations exceed disk capacity. Shared blocks can inflate individual totals.")
+    if not scanner.tracked_verified:
+        print("\nGit tracking could not be verified.")
+    print("\nMeasured sizes may exceed recoverable space. Use --details for paths and scan errors.")
 
 
 def print_report(root, system, total, scanner, capacity, git_note):
@@ -288,7 +391,7 @@ def print_report(root, system, total, scanner, capacity, git_note):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Measure storage and identify cleanup candidates without changing files.")
     selection = parser.add_mutually_exclusive_group(required=True)
     selection.add_argument("--path", type=Path, metavar="DIRECTORY", help="audit a directory or repository")
     selection.add_argument("--system", action="store_true", help="audit accessible macOS startup data")
@@ -297,6 +400,7 @@ def main():
     parser.add_argument("--limit", type=int, default=REPORT_LIMIT, help="maximum entries per ranking")
     parser.add_argument("--min-candidate-mib", type=int, default=100, help="large review candidate threshold")
     parser.add_argument("--archive-age-days", type=int, default=180, help="archive review age")
+    parser.add_argument("--details", action="store_true", help="show full Markdown rankings and paths")
     parser.add_argument("--format", choices=("markdown", "json"), default="markdown")
     args = parser.parse_args()
     if args.limit < 1 or args.min_candidate_mib < 0 or args.archive_age_days < 0:
@@ -323,8 +427,10 @@ def main():
     total = scanner.scan(root_stat)
     if args.format == "json":
         print(json.dumps(report_data(root, args.system, total, scanner, capacity, git_note), indent=2))
-    else:
+    elif args.details:
         print_report(root, args.system, total, scanner, capacity, git_note)
+    else:
+        print_summary(root, args.system, total, scanner, capacity, git_note)
     return int(bool(scanner.counts["errors"]))
 
 

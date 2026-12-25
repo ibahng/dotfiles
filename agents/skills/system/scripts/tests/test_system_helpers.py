@@ -1,5 +1,3 @@
-"""Exercise storage measurements and harness-neutral task planning."""
-
 import json
 import os
 from pathlib import Path
@@ -60,6 +58,24 @@ class StorageAudit(unittest.TestCase):
             markdown = self.audit("--path", root, "--limit", 2)
             self.assertIn("# Storage audit", markdown)
             self.assertIn("## Coverage and limits", markdown)
+            self.assertIn("## Cleanup shortlist", markdown)
+            self.assertNotIn("## Largest files", markdown)
+            details = self.audit("--path", root, "--details")
+            self.assertIn("## Largest files", details)
+
+    def test_startup_home_paths_and_small_files(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            home = root / Path.home().relative_to("/")
+            documents = home / "Documents"
+            documents.mkdir(parents=True)
+            (documents / "notes.pdf").write_bytes(b"notes")
+            scanner = Scanner(root, root.stat(), [], system=True)
+            scanner.scan(root.stat())
+            self.assertIn("Documents", scanner.locations)
+            self.assertEqual(scanner.type_counts[".pdf"], 1)
+            self.assertEqual(scanner.small_count, 1)
+            self.assertEqual(scanner.small_bytes, scanner.types[".pdf"])
 
     def test_unverified_git_inventory_downgrades_caches(self):
         with tempfile.TemporaryDirectory() as temporary:
