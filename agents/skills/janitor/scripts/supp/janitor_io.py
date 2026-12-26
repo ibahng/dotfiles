@@ -1,5 +1,3 @@
-"""Read-only traversal and reports shared by Janitor commands."""
-
 import argparse
 import fnmatch
 import json
@@ -95,7 +93,6 @@ def local_target(source, destination, root):
 
 
 def audit_command(audit, configure=None):
-    """Return a parser setup function for a read-only scoped audit."""
     def setup(parser):
         parser.add_argument("--root", type=Path, required=True, help="repository root")
         parser.add_argument("--scope", default=".", help="directory relative to root")
@@ -115,7 +112,6 @@ def run(description, setup):
 
 
 def run_commands(description, commands):
-    """Dispatch subcommands given as name: (help, parser setup function)."""
     parser = argparse.ArgumentParser(description=description)
     subparsers = parser.add_subparsers(dest="command", required=True)
     for name, (summary, setup) in commands.items():

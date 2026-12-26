@@ -1,5 +1,3 @@
-"""Exercise scaffold preflight, repeated initialization, and specification checks."""
-
 import json
 import subprocess
 import sys
@@ -43,7 +41,6 @@ class RepositoryInitializer(unittest.TestCase):
             before = {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
             self.run_initializer(root, spec, "--apply")
             self.assertEqual(before, {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()})
-            # A deliberate edit still passes structural verification but no longer matches the original spec.
             guide = root / "sources/AGENTS.md"
             guide.write_text(guide.read_text().replace("Preserve originals.", "Preserve and index originals."))
             self.run_initializer(root, spec, "--check", success=False)

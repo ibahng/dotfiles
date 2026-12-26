@@ -1,5 +1,3 @@
-"""Create every commit in an approved plan, verifying each one before continuing."""
-
 import json
 import os
 from pathlib import Path
@@ -11,6 +9,8 @@ import tempfile
 from inspect_changes import git, inspect
 from plan_commits import read_spec, selected_group, stage_paths_needed, verify_staged
 
+DESCRIPTION = "Create every commit in an approved plan, verifying each one before continuing."
+
 
 def configure(parser):
     parser.add_argument("--repo", default=".")
@@ -21,10 +21,6 @@ def configure(parser):
 
 
 def partial_sources(plan, partials):
-    """Map each commit's partial paths to supplied content, or None to use the working file.
-
-    The working file completes a path only in the last of several commits that share it.
-    """
     appearances = {}
     for number, commit in enumerate(plan["commits"], 1):
         for path in commit["partial"]:
@@ -32,10 +28,11 @@ def partial_sources(plan, partials):
     sources = {}
     for path, numbers in appearances.items():
         for number in numbers:
+            working_file_completes_path = len(numbers) > 1 and number == numbers[-1]
             supplied = partials / str(number) / path if partials else None
             if supplied and supplied.is_file():
                 sources[number, path] = supplied
-            elif len(numbers) > 1 and number == numbers[-1]:
+            elif working_file_completes_path:
                 sources[number, path] = None
             else:
                 raise ValueError(f"Supply the partial content of {path} for commit {number} through --partials")
@@ -57,7 +54,6 @@ def add_partial(root, path, supplied):
 
 
 def clear_index(root, inventory):
-    """Unstage everything while leaving working files alone, and return a copy of the old index."""
     index = Path(root) / os.fsdecode(git(root, "rev-parse", "--git-path", "index")).strip()
     backup = None
     if inventory["staged_paths"]:

@@ -1,4 +1,3 @@
-"""Exercise outline generation and validation without touching real skills."""
 import json
 from pathlib import Path
 import subprocess
@@ -84,7 +83,6 @@ class SkillOutlines(unittest.TestCase):
         check_outline(text, "flat")
         with self.assertRaises(ValueError):
             check_outline(text.replace("## Purpose", "## Output", 1), "flat")
-        # Workflow Builder still uses the freeform rendering helper.
         self.assertIn("## Phases", render_skill("wf-example", "Example.", "Workflow", "## Phases\n\nOne."))
 
     def test_generated_test_scripts_and_layout_checks(self):

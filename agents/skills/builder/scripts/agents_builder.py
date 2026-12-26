@@ -1,5 +1,3 @@
-"""Create and check AGENTS.md files and their parent navigation links."""
-
 import re
 import sys
 from pathlib import Path
@@ -11,6 +9,8 @@ from builder_io import (
     BuildError, Changes, command, inside, lines, links_to,
     prose_lines, read_text, relative_link, require_text, single_line, markdown_targets,
 )
+
+DESCRIPTION = "Create and check AGENTS.md files and their parent navigation links."
 
 
 SECTIONS = ("Navigation", "Standards")
@@ -35,7 +35,6 @@ def section_blocks(text):
 
 
 def outline_issues(text):
-    """Report every objective defect in the repository AGENTS.md outline."""
     blocks = list(section_blocks(text))
     issues = []
     titles = [heading for heading, _, _ in blocks if heading.startswith("# ")]
@@ -140,8 +139,6 @@ def add_navigation_link(text, ancestor, child, summary):
 
 
 def ensure_standards(text):
-    # A legacy Navigation-only parent has no recorded local standards.
-    # Other structural defects require explicit repair before modifying it.
     if not any(heading == "## Standards" for heading, _, _ in section_blocks(text)):
         newline = "\r\n" if "\r\n" in text else "\n"
         text = text.rstrip() + newline * 2 + "## Standards" + newline * 2 + NONE_REQUIRED + newline
@@ -169,8 +166,6 @@ def plan_agents(plan, specs):
     root_agents = plan.root / "AGENTS.md"
     if summaries and root_agents not in targets and not require_text(root_agents).strip():
         raise BuildError(f"Write root guidance before adding subsystem files: {root_agents}")
-    # Prepare the final text for every new document before checking existing
-    # files. This keeps a second initialization from conflicting with its links.
     existing_updates = {}
     for child, summary in summaries.items():
         for ancestor in ancestors(plan.root, child):
@@ -240,4 +235,4 @@ def check(root, spec):
 
 
 if __name__ == "__main__":
-    raise SystemExit(command(__doc__, build, check))
+    raise SystemExit(command(DESCRIPTION, build, check))

@@ -1,5 +1,3 @@
-"""Render a commit plan in the standard outline shown to the user."""
-
 APPROVAL = "**Reply `Y` to approve and create these commits, or tell me what to change.**"
 
 

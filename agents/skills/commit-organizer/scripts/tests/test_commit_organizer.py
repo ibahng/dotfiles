@@ -1,5 +1,3 @@
-"""Exercise read-only planning and approved staging in disposable repositories."""
-
 import json
 from pathlib import Path
 import subprocess
@@ -61,7 +59,6 @@ class CommitOrganizer(unittest.TestCase):
             self.assertEqual(len(plan["commits"]), 2)
             paths = self.planner(root, plan, "--stage-paths", "1", binary=True)
             self.assertEqual(set(paths.split(b"\0")[:-1]), {b"old name.txt", b"new name.txt"})
-            # Rearrange existing staging in this disposable fixture only.
             self.git(root, "reset", "-q", "HEAD", "--", "mixed.txt")
             self.git(root, "--literal-pathspecs", "add", "--pathspec-from-file=-", "--pathspec-file-nul", data=paths)
             result = self.planner(root, plan, "--verify-staged", "1")
@@ -73,7 +70,6 @@ class CommitOrganizer(unittest.TestCase):
             self.assertIn(b":extra file.txt", paths.split(b"\0"))
             self.git(root, "--literal-pathspecs", "add", "--pathspec-from-file=-", "--pathspec-file-nul", data=paths)
             self.assertEqual(self.planner(root, plan, "--verify-staged", "2", "--expected-head", head)["issues"], [])
-            # A failing normal hook leaves HEAD unchanged and staging available for review.
             hook = root / ".git/hooks/pre-commit"
             hook.write_text("#!/bin/sh\nexit 1\n")
             hook.chmod(0o755)

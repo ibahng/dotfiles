@@ -1,5 +1,3 @@
-"""Detect literal filesystem references in skill Markdown and test their targets."""
-
 import re
 from itertools import chain
 from pathlib import Path
@@ -49,7 +47,6 @@ def clean_token(value):
 
 
 def extract_paths(text):
-    """Yield source line, column, path and syntax; code examples are candidates."""
     prose = {index for index, _ in prose_lines(text)}
     for index, line in enumerate(text.splitlines()):
         masked = list(line)
@@ -71,9 +68,8 @@ def extract_paths(text):
         for pattern in (INLINE, QUOTED):
             for match in pattern.finditer("".join(masked)):
                 value = clean_token(match["value"].strip())
-                # Leave compound commands available for token/inner-quote scanning.
-                if (not looks_like_path(value, quoted=True) or re.search(r'["\']|\s--', value)
-                        or COMMAND.match(value)):
+                compound_command = re.search(r'["\']|\s--', value) or COMMAND.match(value)
+                if not looks_like_path(value, quoted=True) or compound_command:
                     continue
                 mask(*match.span())
                 yield index + 1, match.start("value") + 1, value, "text" if index in prose else "example"
@@ -84,7 +80,6 @@ def extract_paths(text):
 
 
 def resolve_path(value, syntax, source, package, root):
-    """Return status and tested locations without opening or executing a target."""
     if DYNAMIC.search(value) or re.match(r'^[A-Za-z]:[\\/]', value):
         return "deferred", [], []
     try:

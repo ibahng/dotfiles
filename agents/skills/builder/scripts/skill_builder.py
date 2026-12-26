@@ -1,5 +1,3 @@
-"""Create or check a standalone Agent Skill or a reference in an existing skill."""
-
 import ast
 import json
 import re
@@ -20,8 +18,9 @@ from script_layout import (
     layout_issues, package_contents, script_stem,
 )
 
+DESCRIPTION = "Create or check a standalone Agent Skill or a reference in an existing skill."
 
-# These outlines are local authoring conventions, not Agent Skills format rules.
+
 OUTLINES = {
     "flat": ("Purpose", "Inputs and prerequisites", "Procedure", "Verification", "Output"),
     "router": ("Purpose", "When to use", "Shared rules", "Routes", "Output"),
@@ -41,7 +40,6 @@ def outline_kind(spec):
 
 
 def outline_issues(text, layout):
-    """Return all mechanically testable outline defects for Builder and Janitor."""
     headings = [(index, line.rstrip()) for index, line in prose_lines(text)
                 if re.match(r"^#{1,2}\s", line)]
     expected = ["## " + title for title in OUTLINES[layout]]
@@ -127,6 +125,13 @@ def skill_dir(root, spec, name):
     return inside(root, str((directory / name).relative_to(root)))
 
 
+def yaml_double_quoted_text(scalar):
+    try:
+        return json.loads(scalar)
+    except ValueError:
+        return scalar.strip('"')
+
+
 def check_entry(path):
     text = require_text(path).replace("\r\n", "\n")
     match = re.match(r"\A---\n(.*?)\n---\n\n(# [^\n]+)\n", text, re.S)
@@ -141,11 +146,7 @@ def check_entry(path):
     if value.startswith(("|", ">")) and value.splitlines()[0] in ("|", "|-", "|+", ">", ">-", ">+"):
         value = " ".join(line.strip() for line in value.splitlines()[1:])
     if value.startswith('"'):
-        try:
-            value = json.loads(value)
-        except ValueError:
-            # A YAML double-quoted scalar may use syntax beyond JSON.
-            value = value.strip('"')
+        value = yaml_double_quoted_text(value)
     if not isinstance(value, str) or not value.strip(" \t\r\n'\"") or len(value) > 1024:
         raise BuildError(f"Expected a description of 1–1,024 characters: {path}")
     return text
@@ -209,7 +210,6 @@ def source_text(item, path):
 
 
 def plan_scripts(plan, package, spec, layout):
-    """Place the procedure's command in scripts and its import-only helpers in scripts/supp."""
     script = spec.get("script")
     if script is not None:
         if layout == "router":
@@ -243,7 +243,6 @@ def plan_scripts(plan, package, spec, layout):
 
 
 def check_planned_layout(plan, package, layout):
-    """Reject layout defects in planned files without blocking on older files in the package."""
     sources, documents = package_contents(package)
     for path, item in plan.files.items():
         (documents if path.suffix == ".md" else sources)[path] = item.text
@@ -299,4 +298,4 @@ def check(root, spec):
 
 
 if __name__ == "__main__":
-    raise SystemExit(command(__doc__, build, check))
+    raise SystemExit(command(DESCRIPTION, build, check))

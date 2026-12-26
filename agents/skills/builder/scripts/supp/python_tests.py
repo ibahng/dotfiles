@@ -1,5 +1,3 @@
-"""Shared checks for Python tests stored under a skill's scripts/tests directory."""
-
 import ast
 
 
@@ -23,7 +21,6 @@ def contains_tests(tree):
 
 
 def script_test_issues(package, files):
-    """Inspect selected Python sources without importing or executing them."""
     findings = []
     for path in sorted(files):
         if path.suffix != ".py":

@@ -1,5 +1,3 @@
-"""Find explicit rename or convention candidates in text and path names."""
-
 import re
 
 from janitor_io import inside

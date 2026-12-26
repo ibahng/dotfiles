@@ -1,5 +1,3 @@
-"""Verify that AGENTS.md creation and auditing share the approved format."""
-
 import json
 import subprocess
 import sys
@@ -49,7 +47,6 @@ class AgentsFormat(unittest.TestCase):
             status, report = self.audit(root)
             self.assertEqual(status, 0, report["findings"])
             self.command(root, script, child, "--apply")
-            # AGENTS.md navigation can point to resource directories.
             (root / "references").mkdir()
             root_guide.write_text(root_guide.read_text().replace(
                 "## Standards", "- [References](references/) holds supporting material.\n\n## Standards"))

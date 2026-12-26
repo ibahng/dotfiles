@@ -1,5 +1,3 @@
-"""Shared placement and naming rules for a skill's executable scripts and helpers."""
-
 import ast
 import re
 
@@ -48,7 +46,6 @@ def is_import_only(tree):
 
 
 def mentions(package, text):
-    """Yield each path below this package's scripts directory and whether a command runs it."""
     for line in text.splitlines():
         for match in MENTION.finditer(line):
             owner = match["owner"]
@@ -57,11 +54,6 @@ def mentions(package, text):
 
 
 def layout_issues(package, sources, documents, layout):
-    """Check script sources against instructions; both map absolute paths to text.
-
-    layout is flat, router, or workflow. Router scripts are named after the reference procedure
-    that runs them, and a flat skill's script after its directory. Workflow scripts have no name rule.
-    """
     scripts = package / "scripts"
     references = package / "references"
     mentioned_by = {}
@@ -132,7 +124,6 @@ def layout_issues(package, sources, documents, layout):
 
 
 def package_contents(package):
-    """Load script sources and instructions, leaving nested skill packages to their own checks."""
     nested = [entry.parent for entry in package.rglob("SKILL.md") if entry.parent != package]
 
     def owned(path):

@@ -1,5 +1,3 @@
-"""Shared input, Markdown, and file-writing helpers for Builder commands."""
-
 import argparse
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -72,7 +70,6 @@ def relative_link(source, target):
 
 
 def prose_lines(text):
-    """Yield Markdown line positions outside backtick and tilde fences."""
     fence = None
     for index, line in enumerate(text.splitlines(keepends=True)):
         marker = re.match(r"^ {0,3}(`{3,}|~{3,})([^\r\n]*)", line)
@@ -86,7 +83,6 @@ def prose_lines(text):
 
 
 def markdown_targets(text):
-    """Return destinations from inline Markdown links outside code fences."""
     for _, line in prose_lines(text):
         line = re.sub(r"`+[^`]*`+", "", line)
         for match in re.finditer(r"(?<!!)\]\(\s*(?:<([^>]+)>|([^\s()]+))(?:\s+[^)]*)?\)", line):
@@ -133,7 +129,6 @@ class Changes:
             path = path.parent
 
     def symlink(self, path, target):
-        """Plan a relative link; an existing path must already be that exact link."""
         self.directory(path.parent)
         if path in self.directories or path in self.files:
             raise BuildError(f"Link conflicts with a planned path: {path}")
@@ -215,12 +210,10 @@ class Changes:
 
 @contextmanager
 def writer_lock(root):
-    # Lock an existing ancestor without creating a lock file. An existing root's
-    # parent is also used while first creating that root.
-    anchor = root.parent
-    while not anchor.is_dir() and anchor != anchor.parent:
-        anchor = anchor.parent
-    descriptor = os.open(anchor, os.O_RDONLY)
+    existing_ancestor = root.parent
+    while not existing_ancestor.is_dir() and existing_ancestor != existing_ancestor.parent:
+        existing_ancestor = existing_ancestor.parent
+    descriptor = os.open(existing_ancestor, os.O_RDONLY)
     try:
         fcntl.flock(descriptor, fcntl.LOCK_EX)
         yield

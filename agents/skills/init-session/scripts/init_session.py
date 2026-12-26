@@ -1,5 +1,3 @@
-"""Print a bounded repository context inventory without writing files."""
-
 import argparse
 import codecs
 from collections import deque
@@ -9,6 +7,8 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+
+DESCRIPTION = "Print a bounded repository context inventory without writing files."
 
 
 SKIP = {
@@ -23,6 +23,8 @@ CODE_SUFFIXES = {".py", ".js", ".jsx", ".ts", ".tsx", ".rs", ".go", ".sh", ".lua
                  ".java", ".c", ".cpp", ".h", ".swift"}
 SOURCE_SUFFIXES = CODE_SUFFIXES | {".toml", ".yaml", ".yml"}
 SENSITIVE_NAME = re.compile(r"secret|credential|password|token|private|(?:api|ssh)[_-]?key|(?:^|[_.-])(?:env|local|config|settings|auth)(?:$|[_.-])", re.I)
+FRONTMATTER_LINE_CHARACTERS = 4096
+FRONTMATTER_LINES = 80
 MAX_ENTRIES = 30000
 MAX_DEPTH = 8
 MAX_GUIDANCE = 60
@@ -38,7 +40,6 @@ MAX_SKILL_BYTES = 16 * 1024
 
 
 def metadata_value(lines, key):
-    """Read common scalar frontmatter forms, leaving complex YAML for the agent."""
     for index, line in enumerate(lines):
         if not line.startswith(key + ":"):
             continue
@@ -68,14 +69,13 @@ def metadata_value(lines, key):
 
 
 def skill_metadata(path):
-    # Read metadata only, with a fixed bound even for unfinished frontmatter.
     with path.open(encoding="utf-8") as source:
-        if source.readline(4096).strip() != "---":
+        if source.readline(FRONTMATTER_LINE_CHARACTERS).strip() != "---":
             return None
         frontmatter = []
-        for _ in range(80):
-            line = source.readline(4096)
-            if not line or (len(line) == 4096 and not line.endswith("\n")):
+        for _ in range(FRONTMATTER_LINES):
+            line = source.readline(FRONTMATTER_LINE_CHARACTERS)
+            if not line or (len(line) == FRONTMATTER_LINE_CHARACTERS and not line.endswith("\n")):
                 return None
             if line.strip() == "---":
                 break
@@ -90,7 +90,6 @@ def skill_metadata(path):
 
 
 def read_excerpt(path, budget):
-    """Read up to a byte budget without splitting a UTF-8 character."""
     with path.open("rb") as source:
         data = source.read(budget + 1)
     complete = len(data) <= budget
@@ -128,21 +127,17 @@ def sample_eligible(path):
 
 
 def read_guidance(root, discovered, result, budget, file_budget, global_path):
-    # Root guidance takes priority, followed by the expressly configured
-    # global guide and then repository guidance in breadth-first order.
-    paths = [(root / "AGENTS.md", ".", False), (global_path, "global", True)]
-    paths.extend((root / name, str(Path(name).parent), False)
-                 for name in discovered if name != "AGENTS.md")
+    paths_by_priority = [(root / "AGENTS.md", ".", False), (global_path, "global", True)]
+    paths_by_priority.extend((root / name, str(Path(name).parent), False)
+                             for name in discovered if name != "AGENTS.md")
     documents = []
     loaded = {}
     remaining = budget
-    for path, scope, shared in paths:
+    for path, scope, shared in paths_by_priority:
         label = str(path) if shared else str(path.relative_to(root))
         record = {"path": label, "scope": scope}
         documents.append(record)
         try:
-            # The global guide is an explicit discovery location and can be
-            # deployed by symlink. Repository guidance must stay in scope.
             target = path.resolve(strict=True)
             if not shared and not within_source_tree(root, target):
                 raise ValueError("guidance target is outside the repository source scope")
@@ -179,15 +174,14 @@ def read_guidance(root, discovered, result, budget, file_budget, global_path):
 
 
 def read_samples(root, samples, result, budget):
-    """Load bounded representative evidence for subsystems lacking local guidance."""
     documents = {document["path"]: document for document in result["guidance_documents"]}
     guides = set()
     for document in documents.values():
         source = documents.get(document.get("same_as"), document)
         if source["status"] == "complete" and source.get("text") and usable_guidance(source["text"]):
-            # A root guide containing only rules may leave the project purpose
-            # unexplained. Prefer a README or manifest in that case.
-            if document["scope"] == "." and "## Standards" in source["text"] and not has_navigation(source["text"]):
+            root_purpose_unexplained = (document["scope"] == "." and "## Standards" in source["text"]
+                                        and not has_navigation(source["text"]))
+            if root_purpose_unexplained:
                 continue
             guides.add(document["scope"])
     remaining = budget
@@ -200,8 +194,6 @@ def read_samples(root, samples, result, budget):
             continue
         for _, name in candidates:
             path = root / name
-            # Prefer known manifests and overviews, then ordinary source.
-            # Sensitive-looking names and arbitrary config stay as suggestions.
             if not sample_eligible(path):
                 continue
             if remaining <= 0 or len(excerpts) >= MAX_SAMPLE_FILES:
@@ -285,7 +277,6 @@ def inventory(root, guidance_budget=DEFAULT_GUIDANCE_BYTES, guidance_limit=MAX_G
     samples = {}
     while queue and seen < MAX_ENTRIES:
         directory, depth = queue.popleft()
-        # Bound the number of entries actually processed across the tree.
         try:
             remaining = MAX_ENTRIES - seen
             with_entry_limit = list(islice(directory.iterdir(), remaining + 1))
@@ -376,7 +367,7 @@ def inventory(root, guidance_budget=DEFAULT_GUIDANCE_BYTES, guidance_limit=MAX_G
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=DESCRIPTION)
     parser.add_argument("--root", type=Path, help="repository root; defaults to the current Git root")
     parser.add_argument("--guidance-budget", type=int, default=DEFAULT_GUIDANCE_BYTES,
                         help="total UTF-8 bytes of guidance text to load")

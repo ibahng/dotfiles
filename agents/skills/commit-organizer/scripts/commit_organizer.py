@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""Inspect Git changes, plan commit groups, and create the approved commits."""
-
 import argparse
 import sys
 from pathlib import Path
@@ -11,12 +9,14 @@ import create_commits
 import inspect_changes
 import plan_commits
 
+DESCRIPTION = "Inspect Git changes, plan commit groups, and create the approved commits."
+
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=DESCRIPTION)
     commands = parser.add_subparsers(dest="command", required=True)
     for name, module in (("inspect", inspect_changes), ("plan", plan_commits), ("commit", create_commits)):
-        module.configure(commands.add_parser(name, help=module.__doc__, description=module.__doc__))
+        module.configure(commands.add_parser(name, help=module.DESCRIPTION, description=module.DESCRIPTION))
     args = parser.parse_args()
     return args.handler(args)
 

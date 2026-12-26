@@ -1,5 +1,3 @@
-"""Exercise generated workflows and shared validation through both commands."""
-
 import json
 import subprocess
 import sys

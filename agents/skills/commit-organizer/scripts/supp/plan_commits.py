@@ -1,5 +1,3 @@
-"""Plan size-bounded commit groups and verify staged scope without mutating Git."""
-
 import json
 import os
 import re
@@ -8,6 +6,8 @@ from pathlib import Path
 
 from inspect_changes import ONE_HUNDRED_MIB, TWO_GIB, inspect
 from plan_outline import render_outline
+
+DESCRIPTION = "Plan size-bounded commit groups and verify staged scope without mutating Git."
 
 TARGET_BYTES = TWO_GIB * 9 // 10
 ATTRIBUTION = re.compile(r"co-?authored[- ]by|generated (?:with|by)", re.I)
@@ -206,7 +206,6 @@ def selected_group(inventory, plan, group, expected_head):
 
 
 def stage_paths_needed(inventory, commit):
-    """Omit whole paths that are already fully staged, including rename sources."""
     changes = inventory_paths(inventory)
     removed = {entry["from"] for entry in inventory["changes"]
                if entry.get("from") and entry["staged"] == "R"

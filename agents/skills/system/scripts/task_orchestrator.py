@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Validate an explicit task dependency graph and declared write scopes."""
-
 import argparse
 import json
 import sys
 from pathlib import Path
+
+DESCRIPTION = "Validate an explicit task dependency graph and declared write scopes."
 
 
 STATUSES = {"pending", "running", "done", "failed"}
@@ -57,8 +57,6 @@ def analyze(root, spec):
     if issues:
         return {"issues": issues, "waves": [], "ready": [], "blocked": {}}
 
-    # Topological layers expose possible parallel work independently of the
-    # harness. Transitive ancestors also identify concurrent writer conflicts.
     remaining = set(by_id)
     ancestors = {}
     waves = []
@@ -104,7 +102,7 @@ def analyze(root, spec):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=DESCRIPTION)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--spec", required=True, help="JSON file, or - for stdin")
     args = parser.parse_args()

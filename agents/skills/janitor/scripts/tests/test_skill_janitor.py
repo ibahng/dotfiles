@@ -1,4 +1,3 @@
-"""Verify shared standards, whole-package auditing, and read-only behavior."""
 import json
 from pathlib import Path
 import subprocess

@@ -1,5 +1,3 @@
-"""Check AGENTS.md structure, navigation links, and parent connections."""
-
 import sys
 from pathlib import Path
 
@@ -8,6 +6,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "supp"))
 from janitor_io import audit_command, run
 from agents_builder import SECTIONS, agents_issues
 from path_audit import audit_paths
+
+DESCRIPTION = "Check AGENTS.md structure, navigation links, and parent connections."
 
 
 def audit(report, scope, args):
@@ -25,7 +25,6 @@ def audit(report, scope, args):
             if guidance.is_file() and not guidance.is_symlink():
                 chain.append(str(guidance.relative_to(report.root)))
             parent = parent.parent
-        # Chains are evidence for the agent even when no defect is found.
         report.chains.append({"path": str(path.relative_to(report.root)), "guidance": list(reversed(chain))})
         for issue in agents_issues(report.root, path, text):
             report.finding(path, **issue)
@@ -34,4 +33,4 @@ def audit(report, scope, args):
 
 
 if __name__ == "__main__":
-    raise SystemExit(run(__doc__, audit_command(audit)))
+    raise SystemExit(run(DESCRIPTION, audit_command(audit)))

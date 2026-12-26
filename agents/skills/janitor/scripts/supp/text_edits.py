@@ -1,5 +1,3 @@
-"""Preview or apply explicitly scoped, fingerprinted text edits."""
-
 import hashlib
 import json
 import re

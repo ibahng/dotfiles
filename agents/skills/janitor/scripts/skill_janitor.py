@@ -1,5 +1,3 @@
-"""Audit existing skill outlines, routed procedures, names, and local links."""
-
 import re
 import sys
 from pathlib import Path
@@ -11,6 +9,8 @@ from skill_builder import OUTLINES, check_entry, check_reference, outline_issues
 from path_audit import audit_paths
 from python_tests import script_test_issues
 from script_layout import is_script_source, layout_issues
+
+DESCRIPTION = "Audit existing skill outlines, routed procedures, names, and local links."
 
 
 def configure(parser):
@@ -35,7 +35,6 @@ def audit(report, scope, args):
                              if parent != entry.parent and entry.parent in parent.parents)}
         for issue in script_test_issues(entry.parent, owned):
             report.finding(**issue)
-        # Inspect all Markdown owned by this package, including supporting docs.
         documents = sorted(path for path in files if path != entry and path.suffix.lower() == ".md"
                            and entry.parent in path.parents
                            and not any(parent / "SKILL.md" in files for parent in path.parents
@@ -106,4 +105,4 @@ def check_document(report, path, package, text, layout):
 
 
 if __name__ == "__main__":
-    raise SystemExit(run(__doc__, audit_command(audit, configure)))
+    raise SystemExit(run(DESCRIPTION, audit_command(audit, configure)))

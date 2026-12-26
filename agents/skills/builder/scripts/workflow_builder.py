@@ -1,5 +1,3 @@
-"""Create and validate workflow routers and their ordered phase references."""
-
 import os
 import re
 import sys
@@ -14,6 +12,8 @@ from builder_io import (
 )
 from script_layout import layout_issues, package_contents
 from skill_builder import check_entry, check_reference, render_skill, skill_dir
+
+DESCRIPTION = "Create and validate workflow routers and their ordered phase references."
 
 
 ROUTING = """1. For a start or resume request, select the earliest incomplete phase. If the user names a phase, check its inputs and all required prior approvals before selecting it. Stop and report any missing prerequisite.
@@ -84,7 +84,6 @@ def render_phase(phase, path, procedure, title, index):
 
 
 def section_blocks(text, expected):
-    """Return section content and all objective heading/order defects."""
     source = text.splitlines()
     headings = [(index, line.rstrip("\r\n")) for index, line in prose_lines(text)
                 if re.match(r"^ {0,3}#{1,6}\s", line)]
@@ -120,7 +119,6 @@ def section_blocks(text, expected):
 
 
 def dependency_error(root, package, procedure):
-    """A phase must delegate to a valid external skill entry or routed reference."""
     try:
         procedure = inside(root, str(procedure.relative_to(root)))
         if package == procedure or package in procedure.parents:
@@ -301,7 +299,6 @@ def build(root, spec):
 
 
 def workflow_issues(root, package):
-    """Collect all structural and dependency findings, with their own source paths."""
     findings = []
 
     def add(path, issues):
@@ -375,4 +372,4 @@ def check(root, spec):
 
 
 if __name__ == "__main__":
-    raise SystemExit(command(__doc__, build, check))
+    raise SystemExit(command(DESCRIPTION, build, check))

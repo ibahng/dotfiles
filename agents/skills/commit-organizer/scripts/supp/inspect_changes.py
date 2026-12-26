@@ -1,5 +1,3 @@
-"""Report Git changes and a comparison fingerprint without staging files."""
-
 import hashlib
 import json
 import os
@@ -7,6 +5,8 @@ from pathlib import Path
 import stat
 import subprocess
 import sys
+
+DESCRIPTION = "Report Git changes and a comparison fingerprint without staging files."
 
 
 ONE_HUNDRED_MIB = 100 * 1024 * 1024
@@ -70,7 +70,6 @@ def inspect_status(status):
 
 
 def path_info(path):
-    """Return (sha256_or_missing, byte_size) for a working-tree path."""
     digest = hashlib.sha256()
     try:
         info = path.lstat()
@@ -117,8 +116,14 @@ def staged_paths(changes):
 
 
 
+def fingerprint_rename_sources(root, changes, fingerprints):
+    for entry in changes:
+        source = entry.get("from")
+        if source and source not in fingerprints:
+            fingerprints[source], _ = path_info(Path(root) / source)
+
+
 def exact_move_candidates(root, changes, untracked, fingerprints):
-    """Find byte-identical deleted and newly untracked regular files."""
     deleted = {}
     for entry in changes:
         if fingerprints.get(entry["path"]) != "missing":
@@ -174,12 +179,7 @@ def inspect(directory):
         fingerprint.update(os.fsencode(name) + b"\0")
         fingerprint.update(digest.encode("ascii") + b"\0")
 
-    # Renamed sources may disappear from the canonical status paths after
-    # staging; retain their content fingerprints for approved-plan checks.
-    for entry in changes:
-        source = entry.get("from")
-        if source and source not in fingerprints:
-            fingerprints[source], _ = path_info(Path(root) / source)
+    fingerprint_rename_sources(root, changes, fingerprints)
     moves = exact_move_candidates(root, changes, untracked, fingerprints)
     blobs = staged_blob_sizes(root, changes)
     measured = dict(sizes)

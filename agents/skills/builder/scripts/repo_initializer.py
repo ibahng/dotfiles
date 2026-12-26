@@ -1,5 +1,3 @@
-"""Plan, create, and verify repository directories and AGENTS.md guidance."""
-
 import sys
 from pathlib import Path
 
@@ -8,6 +6,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "supp"))
 
 from agents_builder import check_agents, local_link_issues, plan_agents
 from builder_io import BuildError, Changes, check_link, command, inside, lines, require_text
+
+DESCRIPTION = "Plan, create, and verify repository directories and AGENTS.md guidance."
 
 
 def agents_specs(root, spec):
@@ -28,8 +28,6 @@ def skills_directory(root, spec):
         if directory == root:
             raise BuildError("skills_dir must name a directory below the repository root")
         return directory
-    # Reuse an unambiguous existing conventional root; choose the usual
-    # default for a new repository. Do not create competing roots implicitly.
     candidates = [root / ".agents/skills", root / "agents/skills"]
     existing = [path for path in candidates if path.exists() or path.is_symlink()]
     if len(existing) > 1:
@@ -39,7 +37,6 @@ def skills_directory(root, spec):
 
 
 def claude_skills_link(root, skills_dir):
-    """Claude Code reads .claude/skills; keep .agents/skills as the only source."""
     if skills_dir == root / ".agents/skills":
         return root / ".claude/skills", "../.agents/skills"
     return None
@@ -101,8 +98,6 @@ def check(root, spec):
         marker = inside(root, str((skills_dir / ".gitkeep").relative_to(root)))
         if require_text(marker) != "":
             raise BuildError(f"Expected an empty marker: {marker}")
-    # A full agreed specification also checks reproducibility. Path-only
-    # checks remain useful after contributors deliberately revise guidance.
     full = ["title" in agent for agent in agents]
     if any(full):
         if not all(full):
@@ -116,4 +111,4 @@ def check(root, spec):
 
 
 if __name__ == "__main__":
-    raise SystemExit(command(__doc__, build, check))
+    raise SystemExit(command(DESCRIPTION, build, check))

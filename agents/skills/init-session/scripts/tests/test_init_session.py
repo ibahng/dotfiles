@@ -1,5 +1,3 @@
-"""Exercise bounded, read-only context collection in isolated repositories."""
-
 import json
 from pathlib import Path
 import shutil

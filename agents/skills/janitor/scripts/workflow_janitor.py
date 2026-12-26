@@ -1,5 +1,3 @@
-"""Audit workflow packages with Builder's shared structural and dependency checks."""
-
 import sys
 from pathlib import Path
 
@@ -9,15 +7,16 @@ from janitor_io import audit_command, run
 from path_audit import audit_paths
 from workflow_builder import PHASE_SECTIONS, ROUTER_SECTIONS, workflow_issues
 
+DESCRIPTION = "Audit workflow packages with Builder's shared structural and dependency checks."
+
 
 def audit(report, scope, args):
     files = set(report.files(scope, args.include or ["*"], args.exclude))
     packages = {path.parent for path in files
                 if path.name == "SKILL.md" and path.parent.name.startswith("wf-")}
-    # Also identify a damaged package whose router was removed.
     for directory in (scope, *report.directories):
-        if (directory.name.startswith("wf-") and not (directory / "SKILL.md").exists()
-                and (directory / "references").is_dir()):
+        router_missing = not (directory / "SKILL.md").exists() and (directory / "references").is_dir()
+        if directory.name.startswith("wf-") and router_missing:
             packages.add(directory)
     report.details["workflow_sections"] = {"router": list(ROUTER_SECTIONS), "phase": list(PHASE_SECTIONS)}
     report.details["workflows"] = [str(path.relative_to(report.root)) for path in sorted(packages)]
@@ -26,8 +25,6 @@ def audit(report, scope, args):
     for package in sorted(packages):
         for issue in workflow_issues(report.root, package):
             report.finding(**issue)
-        # Source selection controls package discovery; all owned phase files
-        # are always checked by the shared validator.
         documents = sorted(path for path in files if path.suffix == ".md"
                            and package in path.parents
                            and not any(parent in packages for parent in path.parents
@@ -39,4 +36,4 @@ def audit(report, scope, args):
 
 
 if __name__ == "__main__":
-    raise SystemExit(run(__doc__, audit_command(audit)))
+    raise SystemExit(run(DESCRIPTION, audit_command(audit)))
