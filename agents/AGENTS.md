@@ -14,6 +14,7 @@
 - [skills/harmonize/](skills/harmonize/SKILL.md) applies a shared convention across existing files.
 - [skills/system/](skills/system/SKILL.md) covers storage audits and task orchestration.
 - [skills/init-session/](skills/init-session/SKILL.md) provides a repository briefing.
+- [skills/recall/](skills/recall/SKILL.md) summarizes recent work from Claude Code and Codex chats plus local Git.
 - [GLOB_AGENTS.md](GLOB_AGENTS.md) — Global agent instructions shared across repositories and deployed to the shared agents directory and supported harnesses through the dotfiles link registry.
 
 ## Standards
