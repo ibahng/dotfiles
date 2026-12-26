@@ -1,15 +1,15 @@
-"""Check a convention, find old patterns, and apply reviewed conversions."""
-
 import re
 import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parent / "supp"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "janitor/scripts/supp"))
 from janitor_io import audit_command, prose_lines, run_commands
 import reference_scan
 import text_edits
 from text_edits import digest, transform
+
+DESCRIPTION = "Check a convention, find old patterns, and apply reviewed conversions."
 
 
 def configure(parser):
@@ -23,6 +23,10 @@ def configure(parser):
     parser.add_argument("--regex", action="store_true", help="interpret --forbid values as regular expressions")
 
 
+def validate_heading_rename(old, new):
+    transform(old + "\n", {"kind": "heading", "old": old, "new": new, "count": 1})
+
+
 def audit(report, scope, args):
     if not (args.heading or args.require or args.forbid or args.rename_heading) or any(not value for value in args.heading + args.require + args.forbid):
         raise ValueError("Provide at least one nonempty convention check")
@@ -32,8 +36,7 @@ def audit(report, scope, args):
         raise ValueError("Required headings must be unique")
     if args.rename_heading:
         old, new = args.rename_heading
-        # Validate the requested transformation once before inventory.
-        transform(old + "\n", {"kind": "heading", "old": old, "new": new, "count": 1})
+        validate_heading_rename(old, new)
     edit_plan = []
     counts = {"eligible": 0, "unreadable": 0, "conforming": 0, "nonconforming": 0}
     if args.rename_heading:
@@ -92,7 +95,7 @@ def audit(report, scope, args):
 
 
 if __name__ == "__main__":
-    raise SystemExit(run_commands(__doc__, {
+    raise SystemExit(run_commands(DESCRIPTION, {
         "check": ("check exact headings, required text, and forbidden patterns", audit_command(audit, configure)),
         "scan": ("find known old patterns", audit_command(reference_scan.audit, reference_scan.configure)),
         "edit": ("preview or apply a reviewed edit plan", text_edits.configure),

@@ -4,7 +4,7 @@
 
 Bring existing Agent Skills into the same structural and quality standards used to create them with [Skill Builder](../../builder/references/skill-builder.md). Check the whole selected package: its intended job, activation, architecture, instructions, resources, and evidence of successful execution. In repair mode, reorganize existing material and supply missing instructions whose intent is supported by repository evidence or established user decisions.
 
-An audit is read-only. Repair or migration requests authorize edits within the selected scope. Preserve behavior, prerequisites, permissions, and expected results. Use Skill Builder to design new capabilities, Workflow Janitor for workflow phases and review gates, and Cascade for a coordinated identity rename. Do not migrate other packages merely because a collection-wide scan reports their older outlines.
+An audit is read-only. Repair or migration requests authorize edits within the selected scope. Preserve behavior, prerequisites, permissions, and expected results. Use Skill Builder to design new capabilities, Workflow Janitor for workflow phases and review gates, and [Cascade](../../cascade/SKILL.md) for a coordinated identity rename. Do not migrate other packages merely because a collection-wide scan reports their older outlines.
 
 ## Inputs and prerequisites
 
@@ -39,7 +39,7 @@ Use exactly these H2 sections, in this order. Use H3 headings for subdivisions. 
 | Router `SKILL.md` | Purpose; When to use; Shared rules; Routes; Output |
 | Reference procedure | Purpose; Inputs and prerequisites; Procedure; Verification; Output |
 
-These are local authoring standards shared with Builder, not universal Agent Skills requirements. The script imports Builder's outline definitions and reports missing, duplicated, unexpected, out-of-order, and empty sections. It also checks openings, names, direct router links, and filesystem references throughout the package Markdown. Review the path audit described below. Use the Cascade `scan` subcommand for known obsolete names or paths when migration evidence calls for it.
+These are local authoring standards shared with Builder, not universal Agent Skills requirements. The script imports Builder's outline definitions and reports missing, duplicated, unexpected, out-of-order, and empty sections. It also checks openings, names, direct router links, and filesystem references throughout the package Markdown. Review the path audit described below. Use the `scan` subcommand of the [Cascade](../../cascade/SKILL.md) skill for known obsolete names or paths when migration evidence calls for it.
 
 ### 3. Find and resolve obsolete filesystem references
 

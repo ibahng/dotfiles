@@ -1,3 +1,8 @@
+---
+name: harmonize
+description: Apply one shared convention across many existing files, such as standard headings, metadata, filenames, or document structure, and find files that are missing it. Use when a rule should hold everywhere. To propagate a rename of one specific thing, use cascade.
+---
+
 # Harmonize
 
 ## Purpose
@@ -6,16 +11,18 @@ Apply an established or newly specified convention to eligible current artifacts
 
 ## Inputs and prerequisites
 
-Identify the exact rule and its authority, eligible artifacts, scope, intended exceptions, and any templates, generators, validators, and downstream consumers. Resolve conflicting or unspecified values. Preserve historical material, intentional exceptions, and meaning outside the convention. Local checks and guarded text edits require Python 3.9 or later and the sibling Builder scripts.
+Identify the exact rule and its authority, eligible artifacts, scope, intended exceptions, and any templates, generators, validators, and downstream consumers. Resolve conflicting or unspecified values. Preserve historical material, intentional exceptions, and meaning outside the convention. Local checks and guarded text edits require Python 3.9 or later and the sibling Janitor and Builder skills, which hold the shared scanning and editing code.
 
 ## Procedure
 
+Audits and previews are read-only. Quote globs to avoid shell expansion. Commands print JSON with exit zero for no findings, one for findings or incomplete coverage, and two for invalid input. `scan` matches are candidates needing classification. `edit` previews by default and writes only with `--apply`.
+
 ### Inventory and define the conversion
 
-Search the eligible artifact set, including items without the old form, so missing or partly conforming structures are visible. Use the [Harmonize script](../scripts/harmonize.py): its `scan` subcommand finds known old patterns through repeatable `--term` options, and `check` tests exact rules. For example:
+Search the eligible artifact set, including items without the old form, so missing or partly conforming structures are visible. Use the [Harmonize script](scripts/harmonize.py): its `scan` subcommand finds known old patterns through repeatable `--term` options, and `check` tests exact rules. For example:
 
 ```sh
-python3 "/path/to/janitor/scripts/harmonize.py" check --root "/path/to/repository" --include "notes/*.md" --heading "## Next steps" --forbid "## Key Points"
+python3 "/path/to/harmonize/scripts/harmonize.py" check --root "/path/to/repository" --include "notes/*.md" --heading "## Next steps" --forbid "## Key Points"
 ```
 
 Repeat heading, required-text, and forbidden-pattern options as needed. The `check` subcommand checks heading occurrence counts outside fenced code. Use ordered, exact, and nonempty heading options to enforce section ordering, the complete outline, or content presence. Required and forbidden text checks include all text; regex is available for explicit forbidden patterns. The script reports eligible, conforming, nonconforming, and unreadable files.

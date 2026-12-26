@@ -1,3 +1,8 @@
+---
+name: cascade
+description: Propagate a rename or move to every live reference that identifies the same thing, including names, identifiers, paths, and links. Use when one specific entity changed or is about to change. To apply a shared rule across many files, use harmonize.
+---
+
 # Cascade
 
 ## Purpose
@@ -6,16 +11,18 @@ Propagate an established rename to live references that identify the same entity
 
 ## Inputs and prerequisites
 
-Identify the old and new names or paths, the canonical target, authorized scope, and relevant aliases, display labels, generated files, or external systems. Resolve consequential uncertainty about identity or destination before updating affected references. Inspect applicable guidance and existing changes. Local scanning and guarded text edits require Python 3.9 or later and the sibling Builder scripts.
+Identify the old and new names or paths, the canonical target, authorized scope, and relevant aliases, display labels, generated files, or external systems. Resolve consequential uncertainty about identity or destination before updating affected references. Inspect applicable guidance and existing changes. Local scanning and guarded text edits require Python 3.9 or later and the sibling Janitor and Builder skills, which hold the shared scanning and editing code.
 
 ## Procedure
 
+Audits and previews are read-only. Quote globs to avoid shell expansion. Commands print JSON with exit zero for no findings, one for findings or incomplete coverage, and two for invalid input. `scan` matches are candidates needing classification. `edit` previews by default and writes only with `--apply`.
+
 ### Inventory the impact mechanically
 
-Run the `scan` subcommand of the [Cascade script](../scripts/cascade.py) with the resolved repository root and exact terms, before editing and again after the repair:
+Run the `scan` subcommand of the [Cascade script](scripts/cascade.py) with the resolved repository root and exact terms, before editing and again after the repair:
 
 ```sh
-python3 "/path/to/janitor/scripts/cascade.py" scan --root "/path/to/repository" --term "Old name"
+python3 "/path/to/cascade/scripts/cascade.py" scan --root "/path/to/repository" --term "Old name"
 ```
 
 Repeat the term option for known variants. Use case-insensitive matching or an explicit regex only when appropriate. Bound the scope with root-relative include and exclude options. The scanner enumerates matching path names, text lines and context, file fingerprints, skipped paths, and scan coverage. For a filesystem move, also supply `--old-path` and `--new-path` as repository-relative paths. It reports source and destination status, case-insensitive sibling collisions, and relative Markdown links affected by movement of their source or target, including suggested link destinations. Check incomplete or ambiguous findings and preserve any necessary link fragments or titles. For connected systems, use their structured search and relevant authorized interface.
