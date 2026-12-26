@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-"""Collect bounded, read-only desktop service evidence as JSON."""
-
 import argparse
 import json
 import os
@@ -10,6 +8,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+
+DESCRIPTION = "Collect bounded, read-only desktop service evidence as JSON."
 
 sys.dont_write_bytecode = True
 TOOLS = {
@@ -23,7 +23,6 @@ OUTPUT_BYTES = 16384
 
 
 def run(argv, timeout):
-    """Avoid shell execution and bound captured output and command duration."""
     try:
         with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
             try:
@@ -65,7 +64,6 @@ def service_records(tool, home, timeout):
         try:
             candidates = sorted(directory.glob("*.plist"))
             for path in candidates:
-                # Inspect only matching registrations, not unrelated agent secrets.
                 if tool.casefold() not in path.name.casefold():
                     continue
                 if len(records) >= 12:
@@ -120,7 +118,7 @@ def diagnose(tool, root, home, timeout):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=DESCRIPTION)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[4])
     parser.add_argument("--home", type=Path, default=Path.home())
     parser.add_argument("--tool", action="append", choices=TOOLS, help="repeat to select components; default all")
@@ -137,7 +135,6 @@ def main():
         print(json.dumps({"root": str(root), "home": str(home), "services": reports,
                           "limits": "Registrations are matched by plist filename. App-internal logs and permissions require targeted inspection."},
                          indent=2, default=str))
-        # Failures and absent services are diagnostic evidence, represented in JSON.
         return 0
     except (OSError, RuntimeError) as error:
         parser.error(str(error))

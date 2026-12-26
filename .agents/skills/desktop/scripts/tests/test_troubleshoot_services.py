@@ -1,4 +1,3 @@
-"""Exercise bounded diagnostic collection without restarting services."""
 import json
 from pathlib import Path
 import plistlib

@@ -1,5 +1,3 @@
-"""Check, preview, or apply the repository's registered home-directory symlinks."""
-
 import argparse
 from contextlib import contextmanager
 import fcntl
@@ -9,6 +7,8 @@ from pathlib import Path
 import stat
 import sys
 import tempfile
+
+DESCRIPTION = "Check, preview, or apply the repository's registered home-directory symlinks."
 
 
 def within(path, root):
@@ -68,7 +68,6 @@ def inspect(entry, root, home):
 
 
 def expand(entries, root, home):
-    """Replace each_with entries with one link per matching folder, plus their dead links to remove."""
     for entry in entries:
         marker = entry.get("each_with")
         source = relative_path(root, entry.get("source"))
@@ -171,7 +170,6 @@ def deployment_lock(home):
 
 def deploy(registered, root, home):
     entries = list(expand(registered, root, home))
-    # Preflight every selected destination before making any changes.
     reports = [inspect(entry, root, home) for entry in entries]
     if any(report["status"] in ("conflict", "missing-source") for report in reports):
         return reports, False
@@ -187,8 +185,6 @@ def deploy(registered, root, home):
             destination.unlink()
             continue
         destination.parent.mkdir(parents=True, exist_ok=True)
-        # A temporary directory reserves a unique name without replacing an
-        # occupied file. os.replace swaps only an already verified owned link.
         with tempfile.TemporaryDirectory(prefix=".dotfiles-link-", dir=destination.parent) as temporary:
             pending = Path(temporary) / "link"
             pending.symlink_to(source, target_is_directory=source.is_dir())
@@ -203,7 +199,7 @@ def deploy(registered, root, home):
 
 
 def main(extra_operations=None):
-    parser = argparse.ArgumentParser(description=__doc__, epilog=extra_operations)
+    parser = argparse.ArgumentParser(description=DESCRIPTION, epilog=extra_operations)
     parser.add_argument("operation", choices=("check", "plan", "apply", "table"))
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT, help="repository root")
     parser.add_argument("--home", type=Path, default=Path.home(), help="destination home; use a temporary directory for tests")

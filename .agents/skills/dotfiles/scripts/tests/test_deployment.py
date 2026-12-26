@@ -1,4 +1,3 @@
-"""Verify shared registry validation and standalone installer behavior."""
 import json
 from pathlib import Path
 import shutil
